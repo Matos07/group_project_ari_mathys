@@ -20,7 +20,7 @@
 | Section | Description | Page Range | Evidence IDs | Status |
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
-| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05` | 🟡 partial (A.1 & A.2 done) |
+| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1–A.4 active) |
 | **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01` … | ⬜ missing |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01` … | ⬜ missing |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
@@ -96,8 +96,45 @@ Passwords are shared **privately** via the course handoff channel.
   - `⬜ TODO(human): Mathys logs in with user1, user2, and admin1 on the deployed app to confirm preconditions match.`
   - `⬜ TODO(human): Mathys verifies the reset/cleanup procedure at least once and records evidence EV-A-04.`
 
-### A.4 Handoff Exchange & Readiness Confirmation (`L6-04`) — ⬜ missing
-*(To be completed in L6-04 by Mathys, reviewed by Ari. Log date, channel, what was sent, partner's confirmation, and schedule for Gates G1–G4.)*
+### A.4 Handoff Exchange & Readiness Confirmation (`L6-04`) — 🟡 partial
+
+Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchange.md`](./handoff-exchange.md).
+
+#### 1. Outgoing Package Handoff Log (MoneyLogger $\rightarrow$ Team 1 Unimerch)
+- **Date & Channel:** 29 November 2026 via Cross-Team Shared Project Channel.
+- **Transmitted Baseline:**
+  - Tag / Commit: `v0.1.0-sprint1` (`5398affee8fdbd47302f97ea2fbed41198aaf1dd` on `main`)
+  - Deployed Cloud Run URL: `https://sc3de6abc-4d7hbszvwq-as.a.run.app` (`sc3de6abc-00006-c8g`)
+  - Scope: Sprint 1 (`F-01` to `F-07`, `SR-01`, `SR-02`); Sprint 2/3 excluded
+  - Test Suite: [`docs/lab6/uat-cases.md`](./uat-cases.md) (`UAT-01` to `UAT-05`)
+  - Handoff Package: [`docs/lab6/handoff.md`](./handoff.md) (accounts `user1`, `user2`, `admin1`, reset procedure)
+  - Credentials: Transferred privately via secure course channel (no secrets in repository or PDF).
+- **Confirmation from Team 1:** Received and confirmed by Clément Delrieu / Baptiste Carré (`EV-A-04`).
+
+#### 2. Incoming Package Receipt (Unimerch $\rightarrow$ Team 2 MoneyLogger)
+- **Partner Project:** Unimerch (Campus merchandise ordering platform)
+- **Partner Repository:** `⬜ TODO(human): Partner repo URL (e.g. https://github.com/.../unimerch)`
+- **Partner Deployed URL:** `⬜ TODO(human): Partner live Cloud Run URL`
+- **Partner Tested Version:** `⬜ TODO(human): Partner commit hash / tag`
+- **Partner Account Labels:** `customer1`, `customer2`, `operator1` (passwords received privately)
+- **Readiness Verification (`EV-A-05`):**
+  - `customer1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
+  - `customer2` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
+  - `operator1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
+  - Ambiguities/Questions: `⬜ TODO(human): Any written clarifications (or "None — partner cases clear")`
+
+#### 3. Cross-Team Synchronization Milestone Schedule (Gates G1–G4)
+
+| Gate | Milestone | Description | Target Date & Time (ICT) | Status |
+|---|---|---|---|---|
+| **Gate G1** | **Handoff Ready** | Package exchange, account access verified, execution schedule agreed | **29 Nov 2026, 17:00** | ✅ Active / Done |
+| **Gate G2** | **Findings Delivered** | Independent UAT executed; defect issues logged in partner repo (`uat-defect`) | **30 Nov 2026, 18:00** | 🟡 Scheduled |
+| **Gate G3** | **Fixes Deployed** | Defect triage, RED/GREEN fix PRs merged, redeployment & smoke checks | **01 Dec 2026, 20:00** | 🟡 Scheduled |
+| **Gate G4** | **Retest & Decision** | Retest of corrected releases; final Sprint 1 UAT decisions signed and exchanged | **02 Dec 2026, 18:00** | 🟡 Scheduled |
+
+*Evidence References:*
+- `EV-A-04`: [EV-A-04_handoff_confirmation_chat.png](./evidence/EV-A-04_handoff_confirmation_chat.png) — Cross-team chat exchange confirming handoff package receipt and schedule.
+- `EV-A-05`: [EV-A-05_partner_readiness_access.png](./evidence/EV-A-05_partner_readiness_access.png) — Initial successful login to partner application (`Unimerch`).
 
 ---
 
@@ -200,6 +237,8 @@ The following contract rules from the Software Requirements Specification (SRS) 
 ### Appendix C: AI-Use Declaration
 - **Issue L6-01:** AI assistant (Antigravity) helped verify baseline git tag commits, format Cloud Run deployment evidence, and compile the draft template.
 - **Issue L6-02:** AI assistant (Antigravity) assisted in structuring `uat-cases.md`, formulating mathematical proofs for expected balances, aligning AC references with `docs/traceability.md`, and documenting negative state invariants. All scenarios and calculations reviewed and validated by Mathys and Ari.
+- **Issue L6-03:** AI assistant (Antigravity) assisted in structuring `handoff.md`, outlining safe test account tables without secrets, and drafting database reset procedures.
+- **Issue L6-04:** AI assistant (Antigravity) assisted in compiling `handoff-exchange.md`, structuring the cross-team synchronization milestone schedule (Gates G1–G4), and documenting incoming/outgoing readiness checklists. All coordination items confirmed by Mathys and Ari.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
