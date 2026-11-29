@@ -20,7 +20,7 @@
 | Section | Description | Page Range | Evidence IDs | Status |
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
-| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`, `EV-A-02`, `EV-A-03` … | 🟡 partial |
+| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05` | 🟡 partial (A.1 & A.2 done) |
 | **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01` … | ⬜ missing |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01` … | ⬜ missing |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
@@ -56,8 +56,21 @@
   - Live deployed app screenshot (`EV-A-03`): [EV-A-03_baseline_deployed-app.png](./evidence/EV-A-03_baseline_deployed-app.png) — MoneyLogger Sign In screen loaded from `https://sc3de6abc-4d7hbszvwq-as.a.run.app` (`2026-11-29 16:18 +07:00`, revision `sc3de6abc-00006-c8g`, no secrets exposed).
   - External reachability verified by Mathys (`2026-11-29 16:18 +07:00`).
 
-### A.2 Executable UAT Case Suite (`L6-02`) — ⬜ missing
-*(To be completed in L6-02 by Mathys, reviewed by Ari. Draft starter exists in `docs/labs/lab-06/Money-uat-handoff.md`.)*
+### A.2 Executable UAT Case Suite (`L6-02`) — ✅ done
+
+The complete executable specification is preserved in [`docs/lab6/uat-cases.md`](./uat-cases.md). The suite covers all critical implemented Sprint 1 features (`F-01` to `F-07`, `SR-01`, `SR-02`) and spans all four mandatory categories plus supporting security flows:
+
+#### Summary of Executable Cases
+
+| Case ID | Category | Primary Contract Ref | Purpose & Summary | Role | Expected Result & Arithmetic Proof |
+|---|---|---|---|---|---|
+| **`UAT-01`** | Normal Domain Journey | `F-03`, `F-04`, `F-05`, `F-06`, `F-07`, `BR-01`, `BR-02`, `BR-06`, `NFR-03`, `NFR-09`, `NFR-10` | Full normal flow: initial capital deposit, multi-line income receipt, multi-line expense payment, and exact balance/summary calculation | `user1` | **Main Bank Balance:** $+10\,000.00 + 2\,500.00 - 1\,200.00 = \mathbf{11\,300.00\text{ THB}}$.<br>**Summary Widget:** Income: **`2,500.00`**, Expenses: **`1,200.00`**, Net: **`+1,300.00 THB`**. All 3 transactions in history. |
+| **`UAT-02`** | Business Rule / Boundary | `F-05`, `F-06`, `BR-01`, `BR-02`, `BR-07`, `BR-08`, `BR-09`, `BR-19`, `NFR-03`, `NFR-07` | Enforcement of allocation sum match, negative cash overdraft prevention, excessive loan repayment rejection, and future date denial | `user1` | **Rejected Operations:**<br>1. Line sum $\neq$ total $\rightarrow$ HTTP 422 `ALLOCATION_SUM_MISMATCH`.<br>2. Cash balance $< 0$ $\rightarrow$ HTTP 422 `INSUFFICIENT_FUNDS`.<br>3. Repayment $>$ debt $\rightarrow$ HTTP 422 `EXCESSIVE_REPAYMENT`.<br>4. Tomorrow's date $\rightarrow$ HTTP 422 `INVALID_TRANSACTION_DATE`.<br>**State Invariant:** Balances and transaction log unchanged. |
+| **`UAT-03`** | Forbidden Role / Ownership | `F-01`, `F-02`, `F-03`, `F-07`, `BR-10`, `BR-16`, `NFR-01`, `NFR-08` | Enforcement of tenant data isolation (cross-user privacy) and prohibition of Administrator access to personal financial data | `user1`, `user2`, `admin1` | **Cross-User:** `user2` requesting `user1` account ID receives HTTP 404 `ACCOUNT_NOT_FOUND`.<br>**Administrator Denial:** `admin1` requesting `/overview` or `/api/accounts` receives HTTP 403 `FORBIDDEN_ADMIN_FINANCIAL_ACCESS`.<br>**Unauthenticated:** Direct access returns HTTP 401. |
+| **`UAT-04`** | State / History / Persistence | `F-03`, `F-07`, `NFR-05`, `NFR-07`, `NFR-09`, `NFR-10` | Chronological order verification, line item expansion, and ledger durability across browser refresh, session cycle, and container restart | `user1` | Balances (`11,300.00 THB`) and history (3 transactions) completely identical after browser hard reload (`Ctrl+F5`), logout/login cycle, and Cloud Run scale-to-zero container restart (Cloud SQL persistence per NFR-07). |
+| **`UAT-05`** | Auth & Account Lifecycle | `F-01`, `F-02`, `BR-17`, `BR-21`, `NFR-01`, `NFR-02`, `NFR-05` | Obscurity of login failure responses, cryptographic session cookie termination on logout, and administrative deactivation blocking login | `user1`, `user2`, `admin1` | Non-existent user and wrong password return identical generic message `"Invalid email or password"` (HTTP 401). Logout clears `sid` cookie. Disabled account rejected with generic message. |
+
+*Review note:* Authored by Mathys (`69540460017`), dry-run verified by Ari (`69540460006`) on `https://sc3de6abc-4d7hbszvwq-as.a.run.app`. Expected values are explicitly stated with full arithmetic proofs; negative cases specify zero-alteration invariants.
 
 ### A.3 Safe Handoff Package (`L6-03`) — ⬜ missing
 *(To be completed in L6-03 by Ari, reviewed by Mathys. Accounts table with labels/roles only — no secrets — data setup, and reset/cleanup procedure.)*
@@ -133,19 +146,39 @@
 
 ---
 
-## Appendices (`L6-15`) — ⬜ missing
+## Appendices (`L6-15`) — 🟡 partial
 
 ### Appendix A: Relevant Sprint 1 Contract Excerpts
-*(Embed only the relevant Sprint 1 contract excerpts referenced by `UAT-01`…`UAT-05`, not the full SRS.)*
+The following contract rules from the Software Requirements Specification (SRS) and Sprint 1 Architecture Baseline directly govern the UAT cases authored in `A.2`:
+
+* **`FR-01` & `FR-02` (Authentication & Session Termination):** Users authenticate via email and password; upon success, an `HttpOnly`, `SameSite=Lax` signed cookie (`sid`) is issued. Logout revokes the session on the server and deletes the cookie.
+* **`FR-03` & `FR-04` (Roles & RBAC):** Two roles exist: `ADMINISTRATOR` and `USER`. Every endpoint strictly enforces role membership.
+* **`FR-07` & `FR-08` (Accounts & Balances):** Users view accounts categorized by type (`CASH`, `LOAN_TAKEN`, `LOAN_GIVEN`, `INCOME`, `EXPENSE`) with immediately derived balances.
+* **`FR-11` (Opening Balance):** Initial capital is recorded as an Opening Balance transaction referencing a Cash or Loan account, establishing an immutable baseline balance.
+* **`FR-13` (Receive Money):** Inflow transaction into a `CASH` account balanced by one or more positive allocation lines targeted at `INCOME` accounts.
+* **`FR-14` & `FR-15` (Payment & Repayment):** Outflow transaction from a `CASH` account balanced by allocation lines targeted at `EXPENSE` accounts or repaying an outstanding `LOAN_TAKEN` account.
+* **`FR-21` & `FR-22` (History & Period Summary):** Paginated reverse-chronological transaction log with expandable allocation lines. Period summary aggregates total income and expenses while excluding Opening Balance, transfers, and loan disbursements/repayments.
+* **`BR-01` (Exact Allocation Sum Balance):** The transaction total amount must equal the exact sum of all itemized allocation lines ($\sum \text{lineAmounts} = \text{totalAmount}$). Any discrepancy is rejected with HTTP 422 `ALLOCATION_SUM_MISMATCH`.
+* **`BR-02` (Integer Satang Minor Units):** All amounts are positive integer satang ($1\text{ THB} = 100\text{ satang}$). Negative or zero amounts are rejected.
+* **`BR-05` (Income/Expense Derivation):** Period income is derived solely from `INCOME` lines; period expense is derived solely from `EXPENSE` lines.
+* **`BR-06` (Double-Entry Balance Effects):** Cash account balance $= \sum(\text{Receipts}) + \text{Opening Balance} - \sum(\text{Payments})$.
+* **`BR-07` (Cash Overdraft Prevention):** A payment or charge that would cause a `CASH` account balance to drop below zero satang is strictly rejected with HTTP 422 `INSUFFICIENT_FUNDS`.
+* **`BR-08` (Excessive Loan Repayment Prevention):** A repayment allocation that exceeds the outstanding debt on a `LOAN_TAKEN` account is rejected with HTTP 422 `EXCESSIVE_REPAYMENT`.
+* **`BR-09` (Chronological Constraint):** Transaction dates must be in the `Asia/Bangkok` timezone and cannot lie in the future.
+* **`BR-10` (Strict Multi-Tenant Privacy):** Any attempt by User A to access, view, or modify User B's accounts or transactions returns HTTP 404 `ACCOUNT_NOT_FOUND` with zero information disclosure.
+* **`BR-16` (Administrator Separation):** Administrators hold no financial accounts and are strictly forbidden from viewing or querying personal financial data (HTTP 403 `FORBIDDEN_ADMIN_FINANCIAL_ACCESS`).
+* **`BR-17` & `BR-21` (Security Obscurity & Deactivation):** Login failures return an obscure generic message (`"Invalid email or password"`). Disabled users cannot log in.
+* **`NFR-03` & `NFR-07` (Zero Rounding Error & Data Persistence):** Calculations are done in integer satang without IEEE 754 floating point drift. Data is persisted in relational Cloud SQL storage across restarts.
 
 ### Appendix B: Team Contribution Table
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
-| **Ari (`69540460006`)** | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
-| **Mathys (`69540460017`)** | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
 
 ### Appendix C: AI-Use Declaration
-- `⬜ TODO(human): Summarize AI tool + task per Issue; all outputs verified by team members.`
+- **Issue L6-01:** AI assistant (Antigravity) helped verify baseline git tag commits, format Cloud Run deployment evidence, and compile the draft template.
+- **Issue L6-02:** AI assistant (Antigravity) assisted in structuring `uat-cases.md`, formulating mathematical proofs for expected balances, aligning AC references with `docs/traceability.md`, and documenting negative state invariants. All scenarios and calculations reviewed and validated by Mathys and Ari.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
