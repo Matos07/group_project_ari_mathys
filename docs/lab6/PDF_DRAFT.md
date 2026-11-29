@@ -72,8 +72,29 @@ The complete executable specification is preserved in [`docs/lab6/uat-cases.md`]
 
 *Review note:* Authored by Mathys (`69540460017`), dry-run verified by Ari (`69540460006`) on `https://sc3de6abc-4d7hbszvwq-as.a.run.app`. Expected values are explicitly stated with full arithmetic proofs; negative cases specify zero-alteration invariants.
 
-### A.3 Safe Handoff Package (`L6-03`) — ⬜ missing
-*(To be completed in L6-03 by Ari, reviewed by Mathys. Accounts table with labels/roles only — no secrets — data setup, and reset/cleanup procedure.)*
+### A.3 Safe Handoff Package (`L6-03`) — 🟡 partial
+
+Full handoff instructions are maintained in [`docs/lab6/handoff.md`](./handoff.md).
+
+#### Safe Test Accounts (No Secrets in Git or PDF)
+Passwords are shared **privately** via the course handoff channel.
+
+| Account Label | Email | Role | Purpose in UAT |
+|---|---|---|---|
+| `user1` | `demo.user1@example.test` | `USER` | Normal journey (`UAT-01`), business-rule/boundary (`UAT-02`), persistence (`UAT-04`) |
+| `user2` | `demo.user2@example.test` | `USER` | Cross-user isolation (`UAT-03`), admin deactivation target (`UAT-05`) |
+| `admin1` | `demo.admin@example.test` | `ADMINISTRATOR` | Admin user management (`UAT-05`), financial endpoint denial (`UAT-03`) |
+
+#### Data Setup & Reset / Cleanup Procedure
+- **Seeded Synthetic Data (`prisma/seed.ts`):** `user1` and `user2` each start with 10 default accounts (`Wallet`, `Main Bank Account`, `Credit Card`, `Personal Loan`, `Salary`, `Interest`, `Dining`, `Groceries`, `Electricity`, `Telecom`) at `0.00 THB`; `admin1` holds no financial accounts (`BR-16`).
+- **Case Sequence:** `UAT-01` → `UAT-04` run sequentially on `user1`; `UAT-02`, `UAT-03`, and `UAT-05` are independent.
+- **Reset / Cleanup:**
+  - *Between cases:* Log out between account switches (or use separate incognito windows); re-enable `user2` at the end of `UAT-05`.
+  - *Full DB reset between UAT rounds:* Sprint 1 transactions are immutable (`BR-19`). Product Team resets the demo DB and re-runs the `sc3de6abc-migrate` Cloud Run job (`npx prisma migrate deploy && npm run seed`) or `npm run seed` locally.
+- **Known Limitations & Contact:** Sprint 2/3 (`F-08`–`F-17`) out of scope; Cloud Run cold start (`min-instances = 0`). Contact: Ari (`69540460006`) & Mathys (`69540460017`) via shared chat channel (target response: < 2h daytime ICT).
+- **Verification:**
+  - `⬜ TODO(human): Mathys logs in with user1, user2, and admin1 on the deployed app to confirm preconditions match.`
+  - `⬜ TODO(human): Mathys verifies the reset/cleanup procedure at least once and records evidence EV-A-04.`
 
 ### A.4 Handoff Exchange & Readiness Confirmation (`L6-04`) — ⬜ missing
 *(To be completed in L6-04 by Mathys, reviewed by Ari. Log date, channel, what was sent, partner's confirmation, and schedule for Gates G1–G4.)*
