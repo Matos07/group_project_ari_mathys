@@ -39,27 +39,31 @@ Team 2 (Mathys & Ari) received the Sprint 1 UAT handoff package from Team 1 for 
 
 ### 2.1 Incoming Deliverables Checklist
 
-* **Partner Repository:** `⬜ TODO(human): https://github.com/clement-delrieu/unimerch (or partner repo URL)`
-* **Partner Deployed URL:** `⬜ TODO(human): Partner deployed URL (e.g. https://unimerch-...run.app)`
-* **Partner Tested Version:** `⬜ TODO(human): Partner commit hash / tag (e.g. v0.1.0-sprint1)`
-* **Partner Test Accounts (Labels Only):** `customer1`, `customer2`, `operator1` (credentials received privately).
-* **Partner UAT Cases Received:**
-  1. Normal domain journey (Catalog $\rightarrow$ Order placement $\rightarrow$ Total calculation $\rightarrow$ My Orders)
-  2. Business-rule / boundary case (Zero/negative quantity, out-of-stock rejection, stock balance invariant)
-  3. Forbidden role / ownership case (Cross-customer order access denied, Customer denied Operator screen)
-  4. State / persistence case (Order acceptance flow, reload & logout/login persistence)
-  5. Auth cases (Generic error messages, session revocation)
+* **Partner Repository:** `https://github.com/ShrekIsLife1/AttalHaterAccount` (branch `lab6-staging`)
+* **Partner Deployed URL:** `https://s3c35c9bd-4d7hbszvwq-as.a.run.app` (Login: `https://s3c35c9bd-4d7hbszvwq-as.a.run.app/login`)
+* **Partner Tested Version:** `e48e549df7afce0e64e42ab61fab44f9fbf67876` (Sprint 1 Tag: `v0.1.0-sprint1`)
+* **Partner Test Accounts (Labels Only):**
+  - `customer1`: `customer1@example.com` (`CUSTOMER`)
+  - `customer2`: `customer2@example.com` (`CUSTOMER`)
+  - `operator1`: `operator1@example.com` (`OPERATOR`)
+  *(Credentials received privately via course handoff channel — no secrets in Git).*
+* **Partner UAT Cases Received:** [`docs/lab6/uat-cases.md`](https://github.com/ShrekIsLife1/AttalHaterAccount/blob/lab6-staging/docs/lab6/uat-cases.md)
+  1. `UAT-01`: Multi-Item Order Placement with Server Pricing Verification (`AC-05`, `AC-06`, `AC-11`, `AC-18`)
+  2. `UAT-02`: Input Boundaries, Zero-Stock & Inactive Item Protection (`AC-07`, `AC-08`, `AC-09`)
+  3. `UAT-03`: Order Ownership Isolation & Role Segregation (`AC-03`, `AC-12`, `AC-13`, `AC-17`)
+  4. `UAT-04`: Order State Machine, Duplicate-Accept Guard & Persistence (`AC-10`, `AC-14`, `AC-15`, `AC-16`)
+  5. `UAT-05`: Authentication Boundaries, Session Invalidation & Back-Button Protection (`AC-01`, `AC-02`, `AC-04`)
 
 ### 2.2 Team 2 Readiness & Access Check on Partner App
 
 | Account Label | Target Role | URL Tested | Login & Readiness Status | Tested By & Timestamp |
 |---|---|---|---|---|
-| `customer1` | Customer | `⬜ TODO(human): Partner Login URL` | `⬜ TODO(human): PASS / FAIL / BLOCKED` | Mathys (`69540460017`) / Ari (`69540460006`) |
-| `customer2` | Customer | `⬜ TODO(human): Partner Login URL` | `⬜ TODO(human): PASS / FAIL / BLOCKED` | Mathys (`69540460017`) / Ari (`69540460006`) |
-| `operator1` | Operator | `⬜ TODO(human): Partner Login URL` | `⬜ TODO(human): PASS / FAIL / BLOCKED` | Mathys (`69540460017`) / Ari (`69540460006`) |
+| `customer1` | Customer | `https://s3c35c9bd-4d7hbszvwq-as.a.run.app/login` | `⬜ TODO(human): PASS / FAIL / BLOCKED` | Mathys (`69540460017`) / Ari (`69540460006`) |
+| `customer2` | Customer | `https://s3c35c9bd-4d7hbszvwq-as.a.run.app/login` | `⬜ TODO(human): PASS / FAIL / BLOCKED` | Mathys (`69540460017`) / Ari (`69540460006`) |
+| `operator1` | Operator | `https://s3c35c9bd-4d7hbszvwq-as.a.run.app/login` | `⬜ TODO(human): PASS / FAIL / BLOCKED` | Mathys (`69540460017`) / Ari (`69540460006`) |
 
 *Unclear points / Clarifications:*  
-`⬜ TODO(human): Note any written clarifications exchanged regarding Unimerch's test cases (or state "None — partner cases were clear and fully documented").`
+None — partner cases are fully documented in `docs/lab6/uat-cases.md` with explicit arithmetic, preconditions, and negative assertions.
 
 ---
 

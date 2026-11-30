@@ -112,16 +112,21 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 - **Confirmation from Team 1:** Received and confirmed by Clément Delrieu / Baptiste Carré (`EV-A-04`).
 
 #### 2. Incoming Package Receipt (Unimerch $\rightarrow$ Team 2 MoneyLogger)
-- **Partner Project:** Unimerch (Campus merchandise ordering platform)
-- **Partner Repository:** `⬜ TODO(human): Partner repo URL (e.g. https://github.com/.../unimerch)`
-- **Partner Deployed URL:** `⬜ TODO(human): Partner live Cloud Run URL`
-- **Partner Tested Version:** `⬜ TODO(human): Partner commit hash / tag`
-- **Partner Account Labels:** `customer1`, `customer2`, `operator1` (passwords received privately)
+- **Partner Project:** Unimerch Campus Store (Theme 4 — E-Commerce / Ordering System)
+- **Partner Repository:** `https://github.com/ShrekIsLife1/AttalHaterAccount` (branch `lab6-staging`)
+- **Partner Deployed URL:** `https://s3c35c9bd-4d7hbszvwq-as.a.run.app` (Login UI: `/login`)
+- **Partner Tested Version:** `e48e549df7afce0e64e42ab61fab44f9fbf67876` (Sprint 1 Release Tag: `v0.1.0-sprint1`)
+- **Partner Account Labels:**
+  - `customer1`: `customer1@example.com` (`CUSTOMER`)
+  - `customer2`: `customer2@example.com` (`CUSTOMER`)
+  - `operator1`: `operator1@example.com` (`OPERATOR`)
+  *(Passwords received privately via secure course channel).*
+- **Partner UAT Cases Received:** 5 executable scenarios in `docs/lab6/uat-cases.md` (`UAT-01` through `UAT-05`).
 - **Readiness Verification (`EV-A-05`):**
   - `customer1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
   - `customer2` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
   - `operator1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
-  - Ambiguities/Questions: `⬜ TODO(human): Any written clarifications (or "None — partner cases clear")`
+  - Ambiguities/Questions: None — partner cases are fully documented with explicit arithmetic, preconditions, and negative assertions.
 
 #### 3. Cross-Team Synchronization Milestone Schedule (Gates G1–G4)
 
