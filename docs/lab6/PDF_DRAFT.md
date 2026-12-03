@@ -9,7 +9,7 @@
 **Deployed URL & Revision:** https://sc3de6abc-4d7hbszvwq-as.a.run.app / `sc3de6abc-00006-c8g` (`@sha256:9ac6484b74c3700dc96956d87bbfe87b3e82f2dfe465d35756f940a56ab03d22`)  
 
 **Partner / UAT Team (T1):** Delrieu Clément (`69540460016`), Carré Baptiste (`69540460014`)  
-**Partner Product Tested by Your Team:** Unimerch — URL: `⬜ TODO(human): partner deployed URL` — Tested Version: `⬜ TODO(human): partner tag/commit/revision`  
+**Partner Product Tested by Your Team:** UniMerch Campus Store (https://github.com/ShrekIsLife1/AttalHaterAccount) — URL: https://s3c35c9bd-4d7hbszvwq-as.a.run.app — Tested Version: `548ff0ee1e1952181a9dc1121053613a37517b31` (Cloud Run Revision 1, confirmed via `GET /api/version`; Sprint 1 tag `v0.1.0-sprint1` = `b011f66ff4a5dd891d441ba54d8089769c84af27`)  
 **Final Sprint 1 UAT Decision (for Your Product, by T1):** `⬜ TODO(human): Accepted | Accepted with minor limitations | Not Accepted`  
 **Final Sprint 1 UAT Decision (for Partner's Product, by T2):** `⬜ TODO(human): Accepted | Accepted with minor limitations | Not Accepted`  
 
@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1–A.4 active) |
-| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01` … | ⬜ missing |
+| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`, `EV-B-05b` … | 🟡 partial (`L6-05` done; `L6-06` pending) |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01` … | ⬜ missing |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
@@ -112,15 +112,15 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 - **Confirmation from Team 1:** Received and confirmed by Clément Delrieu / Baptiste Carré (`EV-A-04`).
 
 #### 2. Incoming Package Receipt (Unimerch $\rightarrow$ Team 2 MoneyLogger)
-- **Partner Project:** Unimerch (Campus merchandise ordering platform)
-- **Partner Repository:** `⬜ TODO(human): Partner repo URL (e.g. https://github.com/.../unimerch)`
-- **Partner Deployed URL:** `⬜ TODO(human): Partner live Cloud Run URL`
-- **Partner Tested Version:** `⬜ TODO(human): Partner commit hash / tag`
+- **Partner Project:** UniMerch Campus Store (Campus merchandise ordering platform)
+- **Partner Repository:** https://github.com/ShrekIsLife1/AttalHaterAccount
+- **Partner Deployed URL:** https://s3c35c9bd-4d7hbszvwq-as.a.run.app
+- **Partner Tested Version:** `548ff0ee1e1952181a9dc1121053613a37517b31` (Cloud Run Revision 1, verified via `GET /api/version`; Sprint 1 tag `v0.1.0-sprint1` = `b011f66ff4a5dd891d441ba54d8089769c84af27`)
 - **Partner Account Labels:** `customer1`, `customer2`, `operator1` (passwords received privately)
 - **Readiness Verification (`EV-A-05`):**
-  - `customer1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
-  - `customer2` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
-  - `operator1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED`
+  - `customer1` login: `PASS` (verified by Ari `2026-12-03 17:24 ICT`, catalog loaded as `Alice Customer` — `EV-A-05`)
+  - `customer2` login: `⬜ TODO(human): PASS / FAIL / BLOCKED (Mathys verifies in L6-06)`
+  - `operator1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED (Mathys verifies in L6-06)`
   - Ambiguities/Questions: `⬜ TODO(human): Any written clarifications (or "None — partner cases clear")`
 
 #### 3. Cross-Team Synchronization Milestone Schedule (Gates G1–G4)
@@ -140,18 +140,39 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 ## Part B — Independent Execution (Your Team as UAT Team on Unimerch)
 
-*(Status: ⬜ missing — L6-05 & L6-06. Execute Team 1's prepared Sprint 1 cases on Unimerch's recorded deployed release. Both Ari and Mathys must participate. Never copy expected results into Actual Result.)*
+*(Status: 🟡 partial — `L6-05` executed manually by Ari; `L6-06` pending by Mathys. Never copy expected results into Actual Result.)*
 
 ### B.1 Execution Log
 | Case ID | Category | Tester Name(s) | Date / Time (ICT) | Tested Version / Revision | Inputs Used | Actual Result | Status (`PASS`/`FAIL`/`BLOCKED`) | Evidence ID |
 |---|---|---|---|---|---|---|---|---|
-| `⬜ TODO(human)` | Normal Journey | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-01` |
-| `⬜ TODO(human)` | Business Rule / Boundary | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-02` |
-| `⬜ TODO(human)` | Forbidden Role / Ownership | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-03` |
-| `⬜ TODO(human)` | State / History / Persistence | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-04` |
+| **`UAT-01`** | Normal Domain Journey | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:25` | `548ff0e` (Rev 1) | `customer1@example.com`; `2 × UniMerch Classic Hoodie` (`฿590.00`), `1 × UniMerch Heritage T-Shirt` (`฿290.00`); follow-up re-check `1 × T-Shirt` | Order `#4` created with badge `PLACED` at `03/12/2026 17:25:20`; server displayed line totals `฿1,180.00` + `฿290.00` and Authoritative Order Total `฿1,470.00`. Hoodie stock decremented `25 → 23` (`-2`). T-Shirt stock showed `49 → 47` after Order `#4` (concurrent shared-DB activity suspected); follow-up `1 ×` T-Shirt order (`Order #5`) decremented `47 → 46` (`-1`). | `PASS` | `EV-B-01a`, `EV-B-01b` |
+| **`UAT-02`** | Business Rule / Boundary | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:33` | `548ff0e` (Rev 1) | Qty `< 1` (`0`) and `> 10` (`11`); inspected `Metal Ballpoint Pen Set` (`Out of Stock`) & `Vintage Canvas Tote Bag` (inactive) | Quantity field could not go below `1` or above `10`; no invalid order created. `Metal Ballpoint Pen Set` displayed `Out of Stock` with disabled `Unavailable` button. `Vintage Canvas Tote Bag` did not appear in catalog. Stocks remained unchanged (`Hoodie: 23`, `T-Shirt: 46`). | `PASS` | `EV-B-02` |
+| **`UAT-05`** | Authentication Lifecycle | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:34`–`17:40` | `548ff0e` (Rev 1) | Click `Sign Out` → browser Back button; submit `customer1@example.com` with wrong password and unknown `fakeEmail@gmail.fr` on `/login` | Clicking browser Back after `Sign Out` navigated back to browser home page without restoring session or exposing private data. Both wrong password for `customer1@example.com` and unknown `fakeEmail@gmail.fr` displayed identical red alert `"Invalid email or password"`. | `PASS` | `EV-B-05`, `EV-B-05b` |
+| **`UAT-03`** | Forbidden Role / Ownership | `⬜ TODO(human): Mathys (69540460017)` | `⬜ TODO(human)` | `548ff0e` (Rev 1) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-03` |
+| **`UAT-04`** | State / History / Persistence | `⬜ TODO(human): Mathys (69540460017)` | `⬜ TODO(human)` | `548ff0e` (Rev 1) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-04` |
 
 ### B.2 Selected Execution Evidence
-*(For each `EV-B-xx`: include Evidence ID, action, expected vs. actual result, timestamp, tested commit/revision, and readable screenshot or log excerpt.)*
+- **`EV-B-01a` (`UAT-01`, MANUAL):** [EV-B-01a_UAT-01_order-4-placed.png](./evidence/EV-B-01a_UAT-01_order-4-placed.png)
+  - **Action:** Logged in as `customer1@example.com`, added `2 × UniMerch Classic Hoodie` and `1 × UniMerch Heritage T-Shirt`, and submitted order (`2026-12-03 17:25:20 ICT`, commit `548ff0ee1e1952181a9dc1121053613a37517b31`, Revision 1).
+  - **Expected:** Server creates order in `PLACED` state with total `2 × 590.00 + 1 × 290.00 = ฿1,470.00`.
+  - **Actual:** `Order #4` created with status `PLACED`, line totals `฿1,180.00` and `฿290.00`, Authoritative Order Total `฿1,470.00`.
+- **`EV-B-01b` (`UAT-01`, MANUAL):** [EV-B-01b_UAT-01_catalog-stock-after.png](./evidence/EV-B-01b_UAT-01_catalog-stock-after.png)
+  - **Action:** Returned to `/catalog` after Order `#4` (`2026-12-03 17:25 ICT`, Revision 1).
+  - **Expected:** Hoodie stock drops by `2` (`25 → 23`) and T-Shirt stock drops by `1`.
+  - **Actual:** `UniMerch Classic Hoodie` showed `In Stock (23)` (`25 → 23`); `UniMerch Heritage T-Shirt` showed `In Stock (47)` (from `49` in `EV-A-05`; follow-up `1 ×` re-check `Order #5` decremented `47 → 46`, confirming `-1` decrement behavior).
+- **`EV-B-02` (`UAT-02`, MANUAL):** [EV-B-02_UAT-02_boundary-and-unchanged-stock.png](./evidence/EV-B-02_UAT-02_boundary-and-unchanged-stock.png)
+  - **Action:** Tested quantity bounds (`< 1` and `> 10`), checked out-of-stock item `Metal Ballpoint Pen Set`, and verified inactive item `Vintage Canvas Tote Bag` absence (`2026-12-03 17:33 ICT`, Revision 1).
+  - **Expected:** Quantities outside `1–10` rejected; out-of-stock disabled; inactive hidden; stocks and orders unchanged.
+  - **Actual:** Input did not allow `< 1` or `> 10`; `Metal Ballpoint Pen Set` showed `Out of Stock` with disabled `Unavailable` button; `Vintage Canvas Tote Bag` absent; stocks unchanged (`Hoodie: 23`, `T-Shirt: 46`).
+- **`EV-B-05` (`UAT-05`, MANUAL):** [EV-B-05_UAT-05_auth-error-and-logout.png](./evidence/EV-B-05_UAT-05_auth-error-and-logout.png)
+  - **Action:** Signed out, clicked browser Back button, then attempted sign-in on `/login` with wrong password for `customer1@example.com` (`2026-12-03 17:34 ICT`, Revision 1).
+  - **Expected:** Browser Back reveals no private data; invalid credentials show generic `"Invalid email or password"` error.
+  - **Actual:** Back returned to browser home page with no session/private data; `/login` displayed `"Invalid email or password"`.
+- **`EV-B-05b` (`UAT-05`, MANUAL):** [EV-B-05b_UAT-05_unknown-email-error.png](./evidence/EV-B-05b_UAT-05_unknown-email-error.png)
+  - **Action:** Attempted sign-in on `/login` with unknown email `fakeEmail@gmail.fr` (`2026-12-03 17:40 ICT`, Revision 1).
+  - **Expected:** Same generic `"Invalid email or password"` error message as wrong password for existing email.
+  - **Actual:** `/login` displayed identical red alert `"Invalid email or password"`.
+- **Reviewer Spot-Check (`L6-05`):** `⬜ TODO(human): Mathys (69540460017) reviews L6-05 records and spot-checks >= 1 case independently.`
 
 ---
 
@@ -231,7 +252,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 ### Appendix B: Team Contribution Table
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
-| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author). | `⬜ TODO(human)` | `⬜ TODO(human)` |
 | **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
 
 ### Appendix C: AI-Use Declaration
@@ -239,6 +260,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-02:** AI assistant (Antigravity) assisted in structuring `uat-cases.md`, formulating mathematical proofs for expected balances, aligning AC references with `docs/traceability.md`, and documenting negative state invariants. All scenarios and calculations reviewed and validated by Mathys and Ari.
 - **Issue L6-03:** AI assistant (Antigravity) assisted in structuring `handoff.md`, outlining safe test account tables without secrets, and drafting database reset procedures.
 - **Issue L6-04:** AI assistant (Antigravity) assisted in compiling `handoff-exchange.md`, structuring the cross-team synchronization milestone schedule (Gates G1–G4), and documenting incoming/outgoing readiness checklists. All coordination items confirmed by Mathys and Ari.
+- **Issue L6-05:** AI assistant (Antigravity) helped verify partner deployed version endpoint (`/api/version`), organize evidence screenshots (`EV-A-05`, `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`), and format Ari's manual UAT observations into `PDF_DRAFT.md`.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
