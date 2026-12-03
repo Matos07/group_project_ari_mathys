@@ -20,8 +20,8 @@
 | Section | Description | Page Range | Evidence IDs | Status |
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
-| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1–A.4 active) |
-| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`, `EV-B-05b` … | 🟡 partial (`L6-05` done; `L6-06` pending) |
+| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
+| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | 🟡 partial (`L6-05` & `L6-06` executed; `L6-06` review pending) |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01` … | ⬜ missing |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
@@ -96,7 +96,7 @@ Passwords are shared **privately** via the course handoff channel.
   - `⬜ TODO(human): Mathys logs in with user1, user2, and admin1 on the deployed app to confirm preconditions match.`
   - `⬜ TODO(human): Mathys verifies the reset/cleanup procedure at least once and records evidence EV-A-04.`
 
-### A.4 Handoff Exchange & Readiness Confirmation (`L6-04`) — 🟡 partial
+### A.4 Handoff Exchange & Readiness Confirmation (`L6-04`) — ✅ done
 
 Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchange.md`](./handoff-exchange.md).
 
@@ -119,9 +119,9 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 - **Partner Account Labels:** `customer1`, `customer2`, `operator1` (passwords received privately)
 - **Readiness Verification (`EV-A-05`):**
   - `customer1` login: `PASS` (verified by Ari `2026-12-03 17:24 ICT`, catalog loaded as `Alice Customer` — `EV-A-05`)
-  - `customer2` login: `⬜ TODO(human): PASS / FAIL / BLOCKED (Mathys verifies in L6-06)`
-  - `operator1` login: `⬜ TODO(human): PASS / FAIL / BLOCKED (Mathys verifies in L6-06)`
-  - Ambiguities/Questions: `⬜ TODO(human): Any written clarifications (or "None — partner cases clear")`
+  - `customer2` login: `PASS` (verified by Mathys `2026-12-03 18:35 ICT / 12:35 CET` during `UAT-03` — `EV-B-03a`)
+  - `operator1` login: `PASS` (verified by Mathys `2026-12-03 18:24 ICT / 12:24 CET`, `Incoming Orders Queue` loaded as `Dave Operator` — `EV-B-03c`)
+  - Ambiguities/Questions: UniMerch frontend uses tab-based React state rather than browser URL routing (`App.tsx`); per instruction/agreement, cross-customer isolation and RBAC endpoints (`/api/orders/:id`, `/api/operator/orders`, `/api/orders`) were verified directly via browser DevTools alongside UI transitions. No blocking ambiguities remaining.
 
 #### 3. Cross-Team Synchronization Milestone Schedule (Gates G1–G4)
 
@@ -140,7 +140,7 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 ## Part B — Independent Execution (Your Team as UAT Team on Unimerch)
 
-*(Status: 🟡 partial — `L6-05` executed manually by Ari; `L6-06` pending by Mathys. Never copy expected results into Actual Result.)*
+*(Status: 🟡 partial — `L6-05` executed manually by Ari and `L6-06` executed manually by Mathys; awaiting Ari's PR review/spot-check of `L6-06`. Never copy expected results into Actual Result.)*
 
 ### B.1 Execution Log
 | Case ID | Category | Tester Name(s) | Date / Time (ICT) | Tested Version / Revision | Inputs Used | Actual Result | Status (`PASS`/`FAIL`/`BLOCKED`) | Evidence ID |
@@ -148,8 +148,8 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 | **`UAT-01`** | Normal Domain Journey | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:25` | `548ff0e` (Rev 1) | `customer1@example.com`; `2 × UniMerch Classic Hoodie` (`฿590.00`), `1 × UniMerch Heritage T-Shirt` (`฿290.00`); follow-up re-check `1 × T-Shirt` | Order `#4` created with badge `PLACED` at `03/12/2026 17:25:20`; server displayed line totals `฿1,180.00` + `฿290.00` and Authoritative Order Total `฿1,470.00`. Hoodie stock decremented `25 → 23` (`-2`). T-Shirt stock showed `49 → 47` after Order `#4` (concurrent shared-DB activity suspected); follow-up `1 ×` T-Shirt order (`Order #5`) decremented `47 → 46` (`-1`). | `PASS` | `EV-B-01a`, `EV-B-01b` |
 | **`UAT-02`** | Business Rule / Boundary | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:33` | `548ff0e` (Rev 1) | Qty `< 1` (`0`) and `> 10` (`11`); inspected `Metal Ballpoint Pen Set` (`Out of Stock`) & `Vintage Canvas Tote Bag` (inactive) | Quantity field could not go below `1` or above `10`; no invalid order created. `Metal Ballpoint Pen Set` displayed `Out of Stock` with disabled `Unavailable` button. `Vintage Canvas Tote Bag` did not appear in catalog. Stocks remained unchanged (`Hoodie: 23`, `T-Shirt: 46`). | `PASS` | `EV-B-02` |
 | **`UAT-05`** | Authentication Lifecycle | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:34`–`17:40` | `548ff0e` (Rev 1) | Click `Sign Out` → browser Back button; submit `customer1@example.com` with wrong password and unknown `fakeEmail@gmail.fr` on `/login` | Clicking browser Back after `Sign Out` navigated back to browser home page without restoring session or exposing private data. Both wrong password for `customer1@example.com` and unknown `fakeEmail@gmail.fr` displayed identical red alert `"Invalid email or password"`. | `PASS` | `EV-B-05`, `EV-B-05b` |
-| **`UAT-03`** | Forbidden Role / Ownership | `⬜ TODO(human): Mathys (69540460017)` | `⬜ TODO(human)` | `548ff0e` (Rev 1) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-03` |
-| **`UAT-04`** | State / History / Persistence | `⬜ TODO(human): Mathys (69540460017)` | `⬜ TODO(human)` | `548ff0e` (Rev 1) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-04` |
+| **`UAT-03`** | Forbidden Role / Ownership | Mathys (`69540460017`) — Team 2 *(MANUAL)* | `2026-12-03 18:24`–`18:35` (`12:24`–`12:35 CET`) | `548ff0e` (Rev 1) | `customer2@example.com` accessing `Order #4` (`/api/orders/4`) and operator queue (`/api/operator/orders`); `operator1@example.com` (`Dave Operator`) attempting `POST /api/orders` (`productId: 1`, `quantity: 1`) | Direct URL navigation stayed on the SPA tab view (no client URL router; ignored per instruction). Via authenticated browser console, `customer2` received `HTTP 404 (Not Found)` `{"error":"Order not found"}` for `/api/orders/4` with zero metadata leakage, and `HTTP 403 (Forbidden)` `{"error":"Forbidden: insufficient permissions"}` for `/api/operator/orders`. `operator1` saw only `Incoming Orders Queue` (no purchase UI) and `POST /api/orders` returned `HTTP 403 (Forbidden)` `{"error":"Forbidden: insufficient permissions"}`. | `PASS` | `EV-B-03a`, `EV-B-03c` |
+| **`UAT-04`** | State / History / Persistence | Mathys (`69540460017`) — Team 2 *(MANUAL)* | `2026-12-03 18:36`–`19:55` (`12:36`–`13:55 CET`) | `548ff0e` (Rev 1) | `operator1@example.com` accepting `Order #4` (`฿1,470.00`), duplicate `PATCH /api/operator/orders/4/accept`, then `customer1@example.com` re-login + `Ctrl+F5` refresh on `Order #4` | Clicking `Accept` transitioned `Order #4` from `PLACED` to `ACCEPTED` at `03/12/2026 18:36:11 ICT` (`12:36:11 CET`) and removed it from the pending queue. Duplicate `PATCH /api/operator/orders/4/accept` returned `HTTP 409 (Conflict)` `{"error":"Order cannot be accepted from current status (ACCEPTED). Order is already accepted or finalized."}`. After re-login as `customer1` and refresh, `Order #4` persisted with green `ACCEPTED` badge, `2 × Hoodie` (`฿1,180.00`), `1 × T-Shirt` (`฿290.00`), and `Authoritative Order Total: ฿1,470.00`. | `PASS` | `EV-B-04b`, `EV-B-04c` |
 
 ### B.2 Selected Execution Evidence
 - **`EV-B-01a` (`UAT-01`, MANUAL):** [EV-B-01a_UAT-01_order-4-placed.png](./evidence/EV-B-01a_UAT-01_order-4-placed.png)
@@ -164,6 +164,22 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
   - **Action:** Tested quantity bounds (`< 1` and `> 10`), checked out-of-stock item `Metal Ballpoint Pen Set`, and verified inactive item `Vintage Canvas Tote Bag` absence (`2026-12-03 17:33 ICT`, Revision 1).
   - **Expected:** Quantities outside `1–10` rejected; out-of-stock disabled; inactive hidden; stocks and orders unchanged.
   - **Actual:** Input did not allow `< 1` or `> 10`; `Metal Ballpoint Pen Set` showed `Out of Stock` with disabled `Unavailable` button; `Vintage Canvas Tote Bag` absent; stocks unchanged (`Hoodie: 23`, `T-Shirt: 46`).
+- **`EV-B-03a` (`UAT-03`, MANUAL):** [EV-B-03a_UAT-03_cross-customer-404-and-operator-403.png](./evidence/EV-B-03a_UAT-03_cross-customer-404-and-operator-403.png)
+  - **Action:** Logged in as `customer2@example.com`, invoked `GET /api/orders/4` (belonging to `customer1`) and `GET /api/operator/orders` from browser console (`2026-12-03 18:35 ICT / 12:35 CET`, commit `548ff0e`, Revision 1).
+  - **Expected:** Cross-customer order returns `404` with zero metadata leakage; operator queue returns `403`.
+  - **Actual:** `GET /api/orders/4` returned `404 (Not Found)` `{"error":"Order not found"}`; `GET /api/operator/orders` returned `403 (Forbidden)` `{"error":"Forbidden: insufficient permissions"}`.
+- **`EV-B-03c` (`UAT-03`, MANUAL):** [EV-B-03c_UAT-03_operator-denied-order.png](./evidence/EV-B-03c_UAT-03_operator-denied-order.png)
+  - **Action:** Logged in as `operator1@example.com` (`Dave Operator`), inspected UI navigation/views and invoked `POST /api/orders` with `{ items: [{ productId: 1, quantity: 1 }] }` (`2026-12-03 18:24 ICT / 12:24 CET`, commit `548ff0e`, Revision 1).
+  - **Expected:** Operator cannot create customer orders (`HTTP 403 Forbidden`) and sees only Operator views.
+  - **Actual:** UI displayed `Incoming Orders Queue` with no customer purchase tab/buttons; `POST /api/orders` returned `403 (Forbidden)` `{"error":"Forbidden: insufficient permissions"}`.
+- **`EV-B-04b` (`UAT-04`, MANUAL):** [EV-B-04b_UAT-04_double-accept-409.png](./evidence/EV-B-04b_UAT-04_double-accept-409.png)
+  - **Action:** After accepting `Order #4` as `operator1@example.com` (`18:36:11 ICT / 12:36:11 CET`), issued duplicate `PATCH /api/operator/orders/4/accept` (`2026-12-03 18:37 ICT / 12:37 CET`, commit `548ff0e`, Revision 1).
+  - **Expected:** Duplicate acceptance rejected with `HTTP 409 Conflict`; status and timestamps remain unchanged.
+  - **Actual:** Server returned `409 (Conflict)` `{"error":"Order cannot be accepted from current status (ACCEPTED). Order is already accepted or finalized."}`.
+- **`EV-B-04c` (`UAT-04`, MANUAL):** [EV-B-04c_UAT-04_customer-persistence-accepted.png](./evidence/EV-B-04c_UAT-04_customer-persistence-accepted.png)
+  - **Action:** Signed out from `operator1`, re-logged in as `customer1@example.com` (`Alice Customer`), refreshed (`Ctrl+F5`), and opened `Order #4` detail view (`2026-12-03 19:55 ICT / 13:55 CET`, commit `548ff0e`, Revision 1).
+  - **Expected:** `Order #4` persists as `ACCEPTED` with exact snapshot prices and total `฿1,470.00`.
+  - **Actual:** `Order #4` rendered green badge `ACCEPTED`, `Placed on: 03/12/2026 11:25:20` (`CET`), `Accepted on: 03/12/2026 12:36:11` (`CET`), `UniMerch Classic Hoodie` (`฿590.00 × 2 = ฿1,180.00`), `UniMerch Heritage T-Shirt` (`฿290.00 × 1 = ฿290.00`), and `Authoritative Order Total: ฿1,470.00`.
 - **`EV-B-05` (`UAT-05`, MANUAL):** [EV-B-05_UAT-05_auth-error-and-logout.png](./evidence/EV-B-05_UAT-05_auth-error-and-logout.png)
   - **Action:** Signed out, clicked browser Back button, then attempted sign-in on `/login` with wrong password for `customer1@example.com` (`2026-12-03 17:34 ICT`, Revision 1).
   - **Expected:** Browser Back reveals no private data; invalid credentials show generic `"Invalid email or password"` error.
@@ -172,7 +188,8 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
   - **Action:** Attempted sign-in on `/login` with unknown email `fakeEmail@gmail.fr` (`2026-12-03 17:40 ICT`, Revision 1).
   - **Expected:** Same generic `"Invalid email or password"` error message as wrong password for existing email.
   - **Actual:** `/login` displayed identical red alert `"Invalid email or password"`.
-- **Reviewer Spot-Check (`L6-05`):** `⬜ TODO(human): Mathys (69540460017) reviews L6-05 records and spot-checks >= 1 case independently.`
+- **Reviewer Spot-Check (`L6-05`):** Mathys (`69540460017`) reviewed Ari's `L6-05` records and independently spot-checked `Order #4` (`UAT-01`) as `customer1` in `EV-B-04c` (confirmed snapshot unit prices `฿590.00` / `฿290.00`, quantities `2` / `1`, and total `฿1,470.00`).
+- **Reviewer Spot-Check (`L6-06`):** `⬜ TODO(human): Ari (69540460006) reviews L6-06 records and spot-checks >= 1 case independently.`
 
 ---
 
@@ -253,7 +270,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
 | **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author). | `⬜ TODO(human)` | `⬜ TODO(human)` |
-| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | `⬜ TODO(human)` | `⬜ TODO(human)` |
 
 ### Appendix C: AI-Use Declaration
 - **Issue L6-01:** AI assistant (Antigravity) helped verify baseline git tag commits, format Cloud Run deployment evidence, and compile the draft template.
@@ -261,6 +278,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-03:** AI assistant (Antigravity) assisted in structuring `handoff.md`, outlining safe test account tables without secrets, and drafting database reset procedures.
 - **Issue L6-04:** AI assistant (Antigravity) assisted in compiling `handoff-exchange.md`, structuring the cross-team synchronization milestone schedule (Gates G1–G4), and documenting incoming/outgoing readiness checklists. All coordination items confirmed by Mathys and Ari.
 - **Issue L6-05:** AI assistant (Antigravity) helped verify partner deployed version endpoint (`/api/version`), organize evidence screenshots (`EV-A-05`, `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`), and format Ari's manual UAT observations into `PDF_DRAFT.md`.
+- **Issue L6-06:** AI assistant (Antigravity) analyzed UniMerch's React state-based navigation (`App.tsx`), supplied browser DevTools API verification snippets for `UAT-03`/`UAT-04`, organized Mathys's captured evidence (`EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`), and formatted his manual UAT observations into `PDF_DRAFT.md`.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
