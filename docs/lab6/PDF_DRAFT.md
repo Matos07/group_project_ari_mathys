@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1–A.4 active) |
-| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05` … | 🟡 partial (`L6-05` recorded; `L6-06` pending) |
+| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`, `EV-B-05b` … | 🟡 partial (`L6-05` done; `L6-06` pending) |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01` … | ⬜ missing |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
@@ -147,7 +147,7 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 |---|---|---|---|---|---|---|---|---|
 | **`UAT-01`** | Normal Domain Journey | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:25` | `548ff0e` (Rev 1) | `customer1@example.com`; `2 × UniMerch Classic Hoodie` (`฿590.00`), `1 × UniMerch Heritage T-Shirt` (`฿290.00`); follow-up re-check `1 × T-Shirt` | Order `#4` created with badge `PLACED` at `03/12/2026 17:25:20`; server displayed line totals `฿1,180.00` + `฿290.00` and Authoritative Order Total `฿1,470.00`. Hoodie stock decremented `25 → 23` (`-2`). T-Shirt stock showed `49 → 47` after Order `#4` (concurrent shared-DB activity suspected); follow-up `1 ×` T-Shirt order (`Order #5`) decremented `47 → 46` (`-1`). | `PASS` | `EV-B-01a`, `EV-B-01b` |
 | **`UAT-02`** | Business Rule / Boundary | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:33` | `548ff0e` (Rev 1) | Qty `< 1` (`0`) and `> 10` (`11`); inspected `Metal Ballpoint Pen Set` (`Out of Stock`) & `Vintage Canvas Tote Bag` (inactive) | Quantity field could not go below `1` or above `10`; no invalid order created. `Metal Ballpoint Pen Set` displayed `Out of Stock` with disabled `Unavailable` button. `Vintage Canvas Tote Bag` did not appear in catalog. Stocks remained unchanged (`Hoodie: 23`, `T-Shirt: 46`). | `PASS` | `EV-B-02` |
-| **`UAT-05`** | Authentication Lifecycle | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:34` | `548ff0e` (Rev 1) | Click `Sign Out` → browser Back button; submit `customer1@example.com` with invalid password (`⬜ TODO(human): confirm unknown email result`) | Clicking browser Back after `Sign Out` navigated back to browser home page without restoring session or exposing private data. Invalid password for `customer1@example.com` showed red alert `"Invalid email or password"`. | `🟡 partial` | `EV-B-05` |
+| **`UAT-05`** | Authentication Lifecycle | Ari (`69540460006`) — Team 2 *(MANUAL)* | `2026-12-03 17:34`–`17:40` | `548ff0e` (Rev 1) | Click `Sign Out` → browser Back button; submit `customer1@example.com` with wrong password and unknown `fakeEmail@gmail.fr` on `/login` | Clicking browser Back after `Sign Out` navigated back to browser home page without restoring session or exposing private data. Both wrong password for `customer1@example.com` and unknown `fakeEmail@gmail.fr` displayed identical red alert `"Invalid email or password"`. | `PASS` | `EV-B-05`, `EV-B-05b` |
 | **`UAT-03`** | Forbidden Role / Ownership | `⬜ TODO(human): Mathys (69540460017)` | `⬜ TODO(human)` | `548ff0e` (Rev 1) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-03` |
 | **`UAT-04`** | State / History / Persistence | `⬜ TODO(human): Mathys (69540460017)` | `⬜ TODO(human)` | `548ff0e` (Rev 1) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-B-04` |
 
@@ -167,7 +167,11 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 - **`EV-B-05` (`UAT-05`, MANUAL):** [EV-B-05_UAT-05_auth-error-and-logout.png](./evidence/EV-B-05_UAT-05_auth-error-and-logout.png)
   - **Action:** Signed out, clicked browser Back button, then attempted sign-in on `/login` with wrong password for `customer1@example.com` (`2026-12-03 17:34 ICT`, Revision 1).
   - **Expected:** Browser Back reveals no private data; invalid credentials show generic `"Invalid email or password"` error.
-  - **Actual:** Back returned to browser home page with no session/private data; `/login` displayed `"Invalid email or password"`. (`⬜ TODO(human): confirm unknown email message if not yet recorded`).
+  - **Actual:** Back returned to browser home page with no session/private data; `/login` displayed `"Invalid email or password"`.
+- **`EV-B-05b` (`UAT-05`, MANUAL):** [EV-B-05b_UAT-05_unknown-email-error.png](./evidence/EV-B-05b_UAT-05_unknown-email-error.png)
+  - **Action:** Attempted sign-in on `/login` with unknown email `fakeEmail@gmail.fr` (`2026-12-03 17:40 ICT`, Revision 1).
+  - **Expected:** Same generic `"Invalid email or password"` error message as wrong password for existing email.
+  - **Actual:** `/login` displayed identical red alert `"Invalid email or password"`.
 - **Reviewer Spot-Check (`L6-05`):** `⬜ TODO(human): Mathys (69540460017) reviews L6-05 records and spot-checks >= 1 case independently.`
 
 ---
