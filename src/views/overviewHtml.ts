@@ -1438,11 +1438,12 @@ export const overviewHtml = `<!DOCTYPE html>
       const row = document.createElement('div');
       row.className = 'allocation-row';
 
-      const incomeAccounts = globalAccounts.filter(a => a.type === 'INCOME');
-      let optionsHtml = '<option value="">-- Select income category --</option>';
-      incomeAccounts.forEach(acc => {
+      const receiptTargets = globalAccounts.filter(a => a.type === 'INCOME' || a.type === 'LOAN_GIVEN');
+      let optionsHtml = '<option value="">-- Select income or loan repayment --</option>';
+      receiptTargets.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
-        optionsHtml += \`<option value="\${acc.id}" \${selected}>\${acc.name}</option>\`;
+        const label = acc.type === 'INCOME' ? acc.name : \`\${acc.name} (Loan Given - Repayment)\`;
+        optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
       row.innerHTML = \`
@@ -1702,13 +1703,18 @@ export const overviewHtml = `<!DOCTYPE html>
 
         const eligibleAccounts = globalAccounts.filter(a => {
           if (a.id === mainId) return false; // BR-04: target cannot equal main
-          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN';
+          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN';
         });
 
-        let optionsHtml = '<option value="">-- Select expense or repayment --</option>';
+        let optionsHtml = '<option value="">-- Select expense, repayment, or loan --</option>';
         eligibleAccounts.forEach(acc => {
           const selected = acc.id === currentVal ? 'selected' : '';
-          const label = acc.type === 'EXPENSE' ? acc.name : \`\${acc.name} (Debt Repayment)\`;
+          const label =
+            acc.type === 'EXPENSE'
+              ? acc.name
+              : acc.type === 'LOAN_TAKEN'
+                ? \`\${acc.name} (Debt Repayment)\`
+                : \`\${acc.name} (Loan Given - Lend)\`;
           optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
         });
         select.innerHTML = optionsHtml;
@@ -1724,13 +1730,18 @@ export const overviewHtml = `<!DOCTYPE html>
       const mainId = document.getElementById('paymentMainAccountSelect').value;
       const eligibleAccounts = globalAccounts.filter(a => {
         if (a.id === mainId) return false;
-        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN';
+        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN';
       });
 
-      let optionsHtml = '<option value="">-- Select expense or repayment --</option>';
+      let optionsHtml = '<option value="">-- Select expense, repayment, or loan --</option>';
       eligibleAccounts.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
-        const label = acc.type === 'EXPENSE' ? acc.name : \`\${acc.name} (Debt Repayment)\`;
+        const label =
+          acc.type === 'EXPENSE'
+            ? acc.name
+            : acc.type === 'LOAN_TAKEN'
+              ? \`\${acc.name} (Debt Repayment)\`
+              : \`\${acc.name} (Loan Given - Lend)\`;
         optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
