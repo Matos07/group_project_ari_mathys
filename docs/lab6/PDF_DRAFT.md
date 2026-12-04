@@ -21,8 +21,8 @@
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
-| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | 🟡 partial (`L6-05` & `L6-06` executed; `L6-06` review pending) |
-| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-B-01a`–`EV-B-05b` (no defects) | 🟡 partial (`C.1 L6-07` done; `C.2 L6-08` pending) |
+| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
+| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `EV-B-01a`–`EV-B-05b` (no defects) | 🟡 partial (`C.1 L6-07` done; `C.2 L6-08` pending) |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
 
@@ -140,7 +140,7 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 ## Part B — Independent Execution (Your Team as UAT Team on Unimerch)
 
-*(Status: 🟡 partial — `L6-05` executed manually by Ari and `L6-06` executed manually by Mathys; awaiting Ari's PR review/spot-check of `L6-06`. Never copy expected results into Actual Result.)*
+*(Status: ✅ done — `L6-05` executed manually by Ari, `L6-06` executed manually by Mathys, both peer spot-checked. Never copy expected results into Actual Result.)*
 
 ### B.1 Execution Log
 | Case ID | Category | Tester Name(s) | Date / Time (ICT) | Tested Version / Revision | Inputs Used | Actual Result | Status (`PASS`/`FAIL`/`BLOCKED`) | Evidence ID |
@@ -189,7 +189,7 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
   - **Expected:** Same generic `"Invalid email or password"` error message as wrong password for existing email.
   - **Actual:** `/login` displayed identical red alert `"Invalid email or password"`.
 - **Reviewer Spot-Check (`L6-05`):** Mathys (`69540460017`) reviewed Ari's `L6-05` records and independently spot-checked `Order #4` (`UAT-01`) as `customer1` in `EV-B-04c` (confirmed snapshot unit prices `฿590.00` / `฿290.00`, quantities `2` / `1`, and total `฿1,470.00`).
-- **Reviewer Spot-Check (`L6-06`):** `⬜ TODO(human): Ari (69540460006) reviews L6-06 records and spot-checks >= 1 case independently.`
+- **Reviewer Spot-Check (`L6-06`):** Ari (`69540460006`) reviewed Mathys's `L6-06` records and independently spot-checked `Order #4` as `customer1@example.com` on `2026-12-04 15:32 ICT`, confirming `ACCEPTED` status persists.
 
 ---
 
@@ -209,7 +209,7 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 | `UAT-04` | Mathys (`69540460017`) | `548ff0e` (Rev 1) | `PASS` | `EV-B-04b`, `EV-B-04c` |
 | `UAT-05` | Ari (`69540460006`) | `548ff0e` (Rev 1) | `PASS` | `EV-B-05`, `EV-B-05b` |
 
-- **Gate G2 Partner Notification:** `⬜ TODO(human): Notify Team 1 (Clément & Baptiste) in the shared channel that all 5 UniMerch Sprint 1 cases passed with zero defects (and note L6-14 applies on their side if they had no findings).`
+- **Gate G2 Partner Notification (`EV-C-01`):** [EV-C-01_gate-g2-mutual-confirmation.jpg](./evidence/EV-C-01_gate-g2-mutual-confirmation.jpg) — On `2026-12-04 15:29–15:31 ICT`, Team 1 (`Shmerk`) confirmed all 5 MoneyLogger cases (`UAT-01`–`UAT-05`) passed with `0` defects (`v0.1.0-sprint1` / `5398aff` / `sc3de6abc-00006-c8g`), and Team 2 (`cirak`) notified Team 1 that all 5 UniMerch cases (`UAT-01`–`UAT-05`) passed with `0` defects (`548ff0e` / Rev 1).
 
 ### C.2 Triage of Received Findings (`L6-08` — T2 Triaging T1's Findings on MoneyLogger) — ⬜ missing
 *(Record every finding received from Team 1, or state "None — partner UAT reported no defects; see Section 3.5 controlled exercise in Part D".)*
