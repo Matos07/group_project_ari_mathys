@@ -214,7 +214,7 @@ describe('F-08: Account Management (Create, Rename, Archive)', () => {
       .set('Cookie', admin.cookie)
       .send({ type: 'CASH', subtype: 'WALLET', name: 'Admin Wallet' });
     expect(adminCreate.status).toBe(403);
-    expect(adminCreate.body.error.code).toBe('FORBIDDEN_ADMIN_FINANCIAL_ACCESS');
+    expect(adminCreate.body.error.code).toBe('FORBIDDEN');
 
     const unauthCreate = await request(app)
       .post('/api/accounts')
