@@ -704,7 +704,7 @@ export const overviewHtml = `<!DOCTYPE html>
       <form id="receiveMoneyForm" onsubmit="handleReceiptSubmit(event)">
         <div class="form-group">
           <label for="receiptMainAccountSelect">Receiving Cash Account *</label>
-          <select id="receiptMainAccountSelect" required>
+          <select id="receiptMainAccountSelect" required onchange="handleReceiptMainAccountChange()">
             <option value="">-- Select receiving cash account --</option>
           </select>
         </div>
@@ -1433,6 +1433,32 @@ export const overviewHtml = `<!DOCTYPE html>
       modal.style.display = 'none';
     }
 
+    function handleReceiptMainAccountChange() {
+      const mainId = document.getElementById('receiptMainAccountSelect').value;
+      const rows = document.querySelectorAll('#allocationsContainer .allocation-row');
+      rows.forEach(r => {
+        const select = r.querySelector('.alloc-target');
+        const currentVal = select.value;
+        const receiptTargets = globalAccounts.filter(a => {
+          if (a.id === mainId) return false;
+          return a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
+        });
+        let optionsHtml = '<option value="">-- Select income, loan repayment, or transfer --</option>';
+        receiptTargets.forEach(acc => {
+          const selected = acc.id === currentVal ? 'selected' : '';
+          const label =
+            acc.type === 'INCOME'
+              ? acc.name
+              : acc.type === 'LOAN_GIVEN'
+                ? \`\${acc.name} (Loan Given - Repayment)\`
+                : \`\${acc.name} (Transfer)\`;
+          optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
+        });
+        select.innerHTML = optionsHtml;
+      });
+      updateAllocationSum();
+    }
+
     function addAllocationRow(targetAccountId = '', amount = '', memo = '') {
       const container = document.getElementById('allocationsContainer');
       const row = document.createElement('div');
@@ -1707,10 +1733,10 @@ export const overviewHtml = `<!DOCTYPE html>
 
         const eligibleAccounts = globalAccounts.filter(a => {
           if (a.id === mainId) return false; // BR-04: target cannot equal main
-          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN';
+          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
         });
 
-        let optionsHtml = '<option value="">-- Select expense, repayment, or loan --</option>';
+        let optionsHtml = '<option value="">-- Select expense, repayment, loan, or transfer --</option>';
         eligibleAccounts.forEach(acc => {
           const selected = acc.id === currentVal ? 'selected' : '';
           const label =
@@ -1718,7 +1744,9 @@ export const overviewHtml = `<!DOCTYPE html>
               ? acc.name
               : acc.type === 'LOAN_TAKEN'
                 ? \`\${acc.name} (Debt Repayment)\`
-                : \`\${acc.name} (Loan Given - Lend)\`;
+                : acc.type === 'LOAN_GIVEN'
+                  ? \`\${acc.name} (Loan Given - Lend)\`
+                  : \`\${acc.name} (Transfer)\`;
           optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
         });
         select.innerHTML = optionsHtml;
@@ -1734,10 +1762,10 @@ export const overviewHtml = `<!DOCTYPE html>
       const mainId = document.getElementById('paymentMainAccountSelect').value;
       const eligibleAccounts = globalAccounts.filter(a => {
         if (a.id === mainId) return false;
-        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN';
+        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
       });
 
-      let optionsHtml = '<option value="">-- Select expense, repayment, or loan --</option>';
+      let optionsHtml = '<option value="">-- Select expense, repayment, loan, or transfer --</option>';
       eligibleAccounts.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
         const label =
@@ -1745,7 +1773,9 @@ export const overviewHtml = `<!DOCTYPE html>
             ? acc.name
             : acc.type === 'LOAN_TAKEN'
               ? \`\${acc.name} (Debt Repayment)\`
-              : \`\${acc.name} (Loan Given - Lend)\`;
+              : acc.type === 'LOAN_GIVEN'
+                ? \`\${acc.name} (Loan Given - Lend)\`
+                : \`\${acc.name} (Transfer)\`;
         optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
