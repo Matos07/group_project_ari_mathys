@@ -25,7 +25,7 @@ describe('NFR-13: Concurrent Overdraft Protection', () => {
   it('TEST-NFR13-01 / AC-NFR13-01: Two concurrent payments cannot together overdraw a Cash account', async () => {
     const { cookie, user } = await loginAs('demo.user1@example.test');
     const accounts = await prisma.account.findMany({ where: { userId: user.id } });
-    const bank = accounts.find((a) => a.name === 'Bank')!;
+    const bank = accounts.find((a) => a.name === 'Main Bank Account')!;
     const dining = accounts.find((a) => a.name === 'Dining')!;
 
     // Set Bank opening balance to 1,000.00 THB (100,000 satang)
