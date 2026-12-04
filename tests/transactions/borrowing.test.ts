@@ -62,8 +62,8 @@ describe('F-10: Borrowing (New Loan Taken via Receipt Allocation)', () => {
 
     const summaryRes = await request(app).get('/api/summary/income-expense').set('Cookie', cookie);
     expect(summaryRes.status).toBe(200);
-    expect(summaryRes.body.totalIncomeMinor).toBe(0);
-    expect(summaryRes.body.totalExpenseMinor).toBe(0);
+    expect(summaryRes.body.incomeMinor).toBe(0);
+    expect(summaryRes.body.expenseMinor).toBe(0);
   });
 
   it('TEST-F10-02 / AC-F10-02: Mixed receipt (INCOME + LOAN_TAKEN) counts only INCOME line in summary', async () => {
@@ -97,8 +97,8 @@ describe('F-10: Borrowing (New Loan Taken via Receipt Allocation)', () => {
 
     const summaryRes = await request(app).get('/api/summary/income-expense').set('Cookie', cookie);
     expect(summaryRes.status).toBe(200);
-    expect(summaryRes.body.totalIncomeMinor).toBe(500000);
-    expect(summaryRes.body.totalExpenseMinor).toBe(0);
+    expect(summaryRes.body.incomeMinor).toBe(500000);
+    expect(summaryRes.body.expenseMinor).toBe(0);
   });
 
   it('TEST-F10-03 / AC-F10-03: Rejects archived LOAN_TAKEN target with 422 ACCOUNT_ARCHIVED (BR-11)', async () => {
