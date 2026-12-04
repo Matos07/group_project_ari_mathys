@@ -38,7 +38,7 @@
 | **Defective Commit (if any)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Baseline release where `#73`–`#76` (`UAT-DEF-01`–`04`) were reproduced |
 | **RED Test Commit** | `fix/73-valid-calendar-date`<br>`fix/74-null-allocation-400`<br>`fix/75-summary-date-range-error`<br>`fix/76-opening-balance-future-date` | `5c0902f` (`#73`)<br>`9bfc336` (`#74`)<br>`79a16c9` (`#75`)<br>`a045169` (`#76`) | — | `#73`: 5 failed; `#74`: 2 failed (`500` vs `400`); `#75`: 2 failed; `#76`: 2 failed (`201` vs `422` & missing `dateInput.max`) |
 | **GREEN Fix + Regression** | `fix/73-valid-calendar-date`<br>`fix/74-null-allocation-400`<br>`fix/75-summary-date-range-error`<br>`fix/76-opening-balance-future-date`<br>`sprint1-staging` (`8d68ad2`) | `e2484bb` (`#73`)<br>`2f25da2` (`#74`)<br>`1639c52` (`#75`)<br>`b9d8f52` (`#76`)<br>`8d68ad2` (merged) | — | Combined `sprint1-staging`: `14` test files / `108` tests passed (`0` failed, `0` skipped) + `tsc` exit `0` |
-| **Corrected Release** | `main` / `v0.1.1-sprint1-fix` | `ab578532cfece93d56f710c6548a1349ed5975b4` | `⬜ TODO(human): Cloud Run revision name` | PR `#83` (`sprint1-staging` → `main`) merged & tagged `v0.1.1-sprint1-fix`; `GET /api/health` returned `200 OK` `{"status":"ok"}`. |
+| **Corrected Release** | `main` / `v0.1.1-sprint1-fix` | `ab578532cfece93d56f710c6548a1349ed5975b4` | `sha256:7fe363680ce9a7ed4521594803d3079dfc4ed1e8e0ddcbe3ebdb614d0ba54fb6` (`⬜ TODO(human): Cloud Run revision name`) | PR `#83` (`sprint1-staging` → `main`) merged & tagged `v0.1.1-sprint1-fix`; `deploy.yml` Success (`4m 27s`, `EV-D-05`); manual smoke check `PASS` (`EV-D-06`). |
 
 ---
 
@@ -313,8 +313,10 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
 
 - **Release & Post-Deployment Smoke Checks (`L6-11`):**
   - Release PR `#83` (`sprint1-staging` $\rightarrow$ `main`) merged at `ab578532cfece93d56f710c6548a1349ed5975b4`, tagged **`v0.1.1-sprint1-fix`**.
-  - Live health check: `GET https://sc3de6abc-4d7hbszvwq-as.a.run.app/api/health` returned `HTTP/1.1 200 OK` `{"status":"ok"}` (`2026-12-04 11:04 UTC`).
-  - `⬜ TODO(human): Record exact Cloud Run revision name from Deploy demo, manual smoke checks (login, /overview, persisted data, #73–#76), and Gate G3 notification screenshot.`
+  - **Deployment Summary (`EV-D-05`):** [EV-D-05_release-deploy-summary.png](./evidence/EV-D-05_release-deploy-summary.png) — GitHub Actions `deploy.yml` succeeded in `4m 27s` (`test-and-docker`: `2m 2s`, `deploy`: `2m 15s`); `Commit image tag: ab578532cfece93d56f710c6548a1349ed5975b4`; `Digest: asia-southeast1-docker.pkg.dev/cpe-se-course-2026/sc3de6abc/sc3de6abc@sha256:7fe363680ce9a7ed4521594803d3079dfc4ed1e8e0ddcbe3ebdb614d0ba54fb6`; `Smoke test: passed (health, readiness/DB, HTML, overview)`.
+  - **Live Health Check:** `GET https://sc3de6abc-4d7hbszvwq-as.a.run.app/api/health` returned `HTTP/1.1 200 OK` `{"status":"ok"}` (`2026-12-04 11:04 UTC`).
+  - **Post-Deployment Manual Smoke Check (`EV-D-06`, MANUAL):** [EV-D-06_post-deploy-smoke-overview.jpg](./evidence/EV-D-06_post-deploy-smoke-overview.jpg) — Logged into `https://sc3de6abc-4d7hbszvwq-as.a.run.app/overview` as `Ari User (USER)` (`2026-12-04`, commit `ab57853`); `/overview` loaded cleanly with persisted Cloud SQL data (`Main Bank Account: ฿28,800.00`, `TOTAL CASH HELD: ฿28,800.00`, `TOTAL EXPENSES: ฿1,200.00`, `Transaction History` showing `2026-11-26` `Opening Balance ฿30,000.00` and `Payment ฿1,200.00`).
+  - `⬜ TODO(human): Add exact Cloud Run revision name (sc3de6abc-...) and Gate G3/G4 partner retest confirmation screenshot.`
 
 ### D.2 Independent UAT Retest of Partner's Corrections (`L6-12`) — ✅ done (N/A)
 Team 2 (`Ari 69540460006` & `Mathys 69540460017`) found **0 defects** on UniMerch (`548ff0ee1e1952181a9dc1121053613a37517b31`, Cloud Run Revision 1) during Part B (`UAT-01`–`UAT-05` all `PASS`, confirmed in Gate G2 `EV-C-01`). Consequently, no partner defect fixes required retesting.
