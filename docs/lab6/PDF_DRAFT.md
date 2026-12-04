@@ -23,7 +23,7 @@
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
 | **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `#73`–`#76` | ✅ done (`C.1 L6-07` & `C.2 L6-08` complete) |
-| **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01`, `EV-D-02` … | 🟡 partial (`#73` RED→GREEN done; `#74`–`#76` & release pending) |
+| **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01`–`EV-D-04` … | 🟡 partial (`#73` & `#75` RED→GREEN done; `#74`, `#76` & release pending) |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
 
 ---
@@ -36,8 +36,8 @@
 |---|---|---|---|---|
 | **Sprint 1 Baseline (L6-01)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Lab 5 deployed release of Sprint 1 (`50e01c3` + Cloud SQL/Cloud Run deployment fixes; Deploy demo run `45563442164`; Sprint 1 scope `F-01`–`F-07`, `SR-01`, `SR-02` unchanged) |
 | **Defective Commit (if any)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Baseline release where `#73`–`#76` (`UAT-DEF-01`–`04`) were reproduced |
-| **RED Test Commit** | `fix/73-valid-calendar-date` | `5c0902f7d3b4567dc024b934bfabb1303abd8b72` | — | `#73` (`UAT-DEF-01`): 5 tests failed (`404`/`200` instead of `400 INVALID_DATE`) |
-| **GREEN Fix + Regression** | `fix/73-valid-calendar-date` | `e2484bb6dcf133ddf9eba483f0b335e1937fc248` | — | `#73` fixed via `isValidCalendarDate()`; 5/5 regression + 22/22 domain + `tsc` pass |
+| **RED Test Commit** | `fix/73-valid-calendar-date`<br>`fix/75-summary-date-range-error` | `5c0902f` (`#73`)<br>`79a16c9` (`#75`) | — | `#73`: 5 tests failed (`404`/`200` vs `400`); `#75`: 2 tests failed (missing `#summaryError`) |
+| **GREEN Fix + Regression** | `fix/73-valid-calendar-date`<br>`fix/75-summary-date-range-error` | `e2484bb` (`#73`)<br>`1639c52` (`#75`) | — | `#73`: 5/5 + 22/22 + `tsc` pass; `#75`: 2/2 + 22/22 + 5/5 + `tsc` pass |
 | **Corrected Release** | `—` | `—` | `—` | Filled during L6-11 |
 
 ---
@@ -258,7 +258,28 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
   ```
 - **PR Review & CI / Redeployment Smoke Check:** `⬜ TODO(human): Mathys reviews fix/73 PR (verifying RED→GREEN commit order, diff, and CI full Postgres regression pass).`
 
-*(Remaining accepted defects `#74`, `#75`, `#76` and `L6-11` release/smoke checks to be appended here as their PRs land.)*
+#### Defect 3: `#75` (`UAT-DEF-03`) — Period Summary UI swallows `400 INVALID_DATE_RANGE` (`NFR-10`)
+- **Branch:** `fix/75-summary-date-range-error` (Author: Ari `69540460006`, Reviewer: Mathys `69540460017`)
+- **Test File & Test IDs:** [`tests/regression/def75_summary_date_range_error.test.ts`](../../tests/regression/def75_summary_date_range_error.test.ts) — 2 tests verifying `#summaryError` exists in `overviewHtml` and surfaces `fromDate cannot be after toDate` when `/api/summary/income-expense` returns `400 INVALID_DATE_RANGE`.
+- **Command:** `npx vitest run tests/regression/def75_summary_date_range_error.test.ts tests/domain/ledger.test.ts`
+- **RED Output (`79a16c90b430099919f183a42edd9b9b6a1c9dbb`, [`EV-D-03`](./evidence/EV-D-03_def75_red-test.txt)):**
+  ```text
+  ❯ tests/regression/def75_summary_date_range_error.test.ts (2 tests | 2 failed) 17ms
+    × renders a #summaryError element in the Period Summary section → expected ... to contain 'id="summaryError"'
+    × displays error message when API returns 400 INVALID_DATE_RANGE instead of silently ignoring → expected 'none' not to be 'none'
+  ```
+- **Relevant Code Diff (`1639c52216b247be4ec30aff13e2a8b3578a8d15`):**
+  Added `<div id="summaryError" class="alert-error" ...>` in [`src/views/overviewHtml.ts`](../../src/views/overviewHtml.ts) and updated `fetchSummary()` to display `errData.error.message` instead of silently returning on `!res.ok`.
+- **GREEN Output (`1639c52216b247be4ec30aff13e2a8b3578a8d15`, [`EV-D-04`](./evidence/EV-D-04_def75_green-test.txt)):**
+  ```text
+  ✓ tests/regression/def75_summary_date_range_error.test.ts (2 tests) 8ms — 2 passed, 0 failed, 0 skipped
+  ✓ tests/domain/ledger.test.ts (22 tests) 5ms — 22 passed, 0 failed, 0 skipped
+  ✓ tests/regression/def73_invalid_calendar_date.test.ts (5 tests) 59ms — 5 passed, 0 failed, 0 skipped
+  npm run build (tsc) — exited 0
+  ```
+- **PR Review & CI / Redeployment Smoke Check:** `⬜ TODO(human): Mathys reviews fix/75 PR (verifying RED→GREEN commit order, diff, and CI full Postgres regression pass).`
+
+*(Remaining accepted defects `#74`, `#76` and `L6-11` release/smoke checks to be appended here as their PRs land.)*
 
 ### D.2 Independent UAT Retest of Partner's Corrections (`L6-12`) — ⬜ missing
 *(T2 re-testing Unimerch's corrected release.)*
@@ -307,7 +328,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 ### Appendix B: Team Contribution Table
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
-| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author); `Order #4` spot-check (`L6-06` review). | Outgoing defect report summary (`L6-07` author); Received findings triage (`L6-08` author). | `#73` RED→GREEN fix (`L6-09`/`L6-10` author). |
+| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author); `Order #4` spot-check (`L6-06` review). | Outgoing defect report summary (`L6-07` author); Received findings triage (`L6-08` author). | `#73` & `#75` RED→GREEN fixes (`L6-09`/`L6-10` author). |
 | **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | `⬜ TODO(human)` | `⬜ TODO(human)` |
 
 ### Appendix C: AI-Use Declaration
@@ -320,6 +341,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-07:** AI assistant (Antigravity) formatted the Part C.1 outgoing defect summary (`No findings — all 5 partner Sprint 1 cases passed`) in `PDF_DRAFT.md` based on the verified Part B execution log.
 - **Issue L6-08:** AI assistant (Antigravity) helped review Team 1's 4 received defect issues (`#73`–`#76`), verify their Sprint 1 contract references (`BR-09`, `D-15`, `NFR-10`, `F-04`–`F-07`), and structure the Part C.2 triage table in `PDF_DRAFT.md`.
 - **Issue L6-09 / L6-10 (`#73`):** AI assistant (Antigravity) helped write the RED reproducing test (`tests/regression/def73_invalid_calendar_date.test.ts`), implement `isValidCalendarDate` (`src/utils/dateValidation.ts`) and route updates, and record RED/GREEN outputs (`EV-D-01`, `EV-D-02`) in `PDF_DRAFT.md`.
+- **Issue L6-09 / L6-10 (`#75`):** AI assistant (Antigravity) helped write the RED reproducing test (`tests/regression/def75_summary_date_range_error.test.ts`), add `#summaryError` rendering and error handling in `src/views/overviewHtml.ts`, and record RED/GREEN outputs (`EV-D-03`, `EV-D-04`) in `PDF_DRAFT.md`.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`

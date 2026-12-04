@@ -1,0 +1,25 @@
+Evidence ID: EV-D-04
+Issue: #75 (UAT-DEF-03) / L6-10 (GREEN)
+Branch: fix/75-summary-date-range-error
+RED Commit: 79a16c90b430099919f183a42edd9b9b6a1c9dbb
+GREEN Commit: 1639c52216b247be4ec30aff13e2a8b3578a8d15
+Date/Time: 2026-12-04 16:49 +07:00
+
+--- Command 1: npx vitest run tests/regression/def75_summary_date_range_error.test.ts tests/domain/ledger.test.ts ---
+Counts: 2 passed test files | 24 passed | 0 failed | 0 skipped
+ RUN  v3.2.7 C:/Users/aricl/OneDrive/Bureau/KMUTT_classes/swe/project/group_project_ari_mathys
+
+ ✓ tests/regression/def75_summary_date_range_error.test.ts (2 tests) 8ms
+ ✓ tests/domain/ledger.test.ts (22 tests) 5ms
+
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+
+--- Command 2: npx vitest run tests/regression/def73_invalid_calendar_date.test.ts ---
+Counts: 1 passed test file | 5 passed | 0 failed | 0 skipped
+ ✓ tests/regression/def73_invalid_calendar_date.test.ts (5 tests) 59ms
+
+--- Command 3: npm run build (tsc) ---
+Exit code: 0 (no TypeScript errors)
+
+Note: Full DB-backed Vitest suite (including PostgreSQL integration tests) runs in GitHub Actions CI & Docker Build on the PR against postgres:16-alpine.
