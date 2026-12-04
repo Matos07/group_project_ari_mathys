@@ -1,0 +1,31 @@
+Evidence ID: EV-D-02
+Issue: #73 (UAT-DEF-01) / L6-10 (GREEN)
+Branch: fix/73-valid-calendar-date
+RED Commit: 5c0902f7d3b4567dc024b934bfabb1303abd8b72
+GREEN Commit: e2484bb6dcf133ddf9eba483f0b335e1937fc248
+Date/Time: 2026-12-04 16:19 +07:00
+
+--- Command 1: npx vitest run tests/regression/def73_invalid_calendar_date.test.ts ---
+Counts: 1 passed test file | 5 passed | 0 failed | 0 skipped
+ RUN  v3.2.7 C:/Users/aricl/OneDrive/Bureau/KMUTT_classes/swe/project/group_project_ari_mathys
+
+ ✓ tests/regression/def73_invalid_calendar_date.test.ts (5 tests) 65ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  16:19:45
+   Duration  923ms
+
+--- Command 2: npx vitest run tests/domain/ledger.test.ts ---
+Counts: 1 passed test file | 22 passed | 0 failed | 0 skipped
+ RUN  v3.2.7 C:/Users/aricl/OneDrive/Bureau/KMUTT_classes/swe/project/group_project_ari_mathys
+
+ ✓ tests/domain/ledger.test.ts (22 tests) 7ms
+
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+
+--- Command 3: npm run build (tsc) ---
+Exit code: 0 (no TypeScript errors)
+
+Note: Full DB-backed Vitest suite (including PostgreSQL integration tests) runs in GitHub Actions CI & Docker Build on the PR against postgres:16-alpine.

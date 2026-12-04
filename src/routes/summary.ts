@@ -8,6 +8,7 @@ import {
   AccountType
 } from '../domain/ledger/index.js';
 import { formatSatang } from '../utils/currency.js';
+import { isValidCalendarDate } from '../utils/dateValidation.js';
 
 export const summaryRouter = Router();
 
@@ -27,13 +28,12 @@ summaryRouter.get(
       const { fromDate, toDate } = req.query;
 
       // Validate date formats if provided (YYYY-MM-DD)
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       let fromStr: string | undefined;
       let toStr: string | undefined;
 
       if (fromDate !== undefined && fromDate !== null && String(fromDate).trim() !== '') {
         fromStr = String(fromDate).trim();
-        if (!dateRegex.test(fromStr) || isNaN(Date.parse(fromStr))) {
+        if (!isValidCalendarDate(fromStr)) {
           res.status(400).json({
             error: {
               code: 'INVALID_DATE',
@@ -46,7 +46,7 @@ summaryRouter.get(
 
       if (toDate !== undefined && toDate !== null && String(toDate).trim() !== '') {
         toStr = String(toDate).trim();
-        if (!dateRegex.test(toStr) || isNaN(Date.parse(toStr))) {
+        if (!isValidCalendarDate(toStr)) {
           res.status(400).json({
             error: {
               code: 'INVALID_DATE',

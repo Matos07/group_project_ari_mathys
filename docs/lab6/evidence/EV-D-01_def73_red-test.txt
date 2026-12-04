@@ -1,0 +1,23 @@
+Evidence ID: EV-D-01
+Issue: #73 (UAT-DEF-01) / L6-09 (RED)
+Branch: fix/73-valid-calendar-date
+RED Commit: 5c0902f7d3b4567dc024b934bfabb1303abd8b72
+Test File: tests/regression/def73_invalid_calendar_date.test.ts
+Command: npx vitest run tests/regression/def73_invalid_calendar_date.test.ts
+Date/Time: 2026-12-04 16:14 +07:00
+Counts: 1 failed test file | 5 failed | 0 passed | 0 skipped
+
+--- Actual RED Output ---
+ RUN  v3.2.7 C:/Users/aricl/OneDrive/Bureau/KMUTT_classes/swe/project/group_project_ari_mathys
+
+ ❯ tests/regression/def73_invalid_calendar_date.test.ts (5 tests | 5 failed) 102ms
+   × Regression #73 (UAT-DEF-01): Reject non-existent calendar dates (BR-09) > POST /api/transactions/payment rejects impossible date 2026-02-30 with 400 INVALID_DATE 69ms
+     → expected 404 to be 400 // Object.is equality
+   × Regression #73 (UAT-DEF-01): Reject non-existent calendar dates (BR-09) > POST /api/transactions/receipt rejects impossible date 2026-04-31 with 400 INVALID_DATE 6ms
+     → expected 404 to be 400 // Object.is equality
+   × Regression #73 (UAT-DEF-01): Reject non-existent calendar dates (BR-09) > POST /api/transactions/opening-balance rejects impossible date 2026-02-30 with 400 INVALID_DATE 3ms
+     → expected 404 to be 400 // Object.is equality
+   × Regression #73 (UAT-DEF-01): Reject non-existent calendar dates (BR-09) > GET /api/summary/income-expense rejects impossible fromDate=2026-02-30 with 400 INVALID_DATE 18ms
+     → expected 200 to be 400 // Object.is equality
+   × Regression #73 (UAT-DEF-01): Reject non-existent calendar dates (BR-09) > GET /api/summary/income-expense rejects impossible toDate=2026-04-31 with 400 INVALID_DATE 4ms
+     → expected 200 to be 400 // Object.is equality
