@@ -1178,8 +1178,10 @@ export const overviewHtml = `<!DOCTYPE html>
       descInput.value = '';
       handleAmountInput('');
 
-      // Set default date to today YYYY-MM-DD
-      dateInput.value = new Date().toISOString().slice(0, 10);
+      // Set default date to today and max to today (BR-09)
+      const today = new Date().toISOString().slice(0, 10);
+      dateInput.value = today;
+      dateInput.max = today;
 
       // Populate accounts select
       select.innerHTML = '<option value="">-- Select an account --</option>';
