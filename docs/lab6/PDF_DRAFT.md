@@ -10,7 +10,7 @@
 
 **Partner / UAT Team (T1):** Delrieu Clément (`69540460016`), Carré Baptiste (`69540460014`)  
 **Partner Product Tested by Your Team:** UniMerch Campus Store (https://github.com/ShrekIsLife1/AttalHaterAccount) — URL: https://s3c35c9bd-4d7hbszvwq-as.a.run.app — Tested Version: `548ff0ee1e1952181a9dc1121053613a37517b31` (Cloud Run Revision 1, confirmed via `GET /api/version`; Sprint 1 tag `v0.1.0-sprint1` = `b011f66ff4a5dd891d441ba54d8089769c84af27`)  
-**Final Sprint 1 UAT Decision (for Your Product, by T1):** `⬜ TODO(human): Accepted | Accepted with minor limitations | Not Accepted`  
+**Final Sprint 1 UAT Decision (for Your Product, by T1):** **Accepted** (2026-12-04 18:12 ICT — Delrieu Clément `69540460016` & Carré Baptiste `69540460014`, `EV-D-07`)  
 **Final Sprint 1 UAT Decision (for Partner's Product, by T2):** **Accepted** (2026-12-04 — Ari `69540460006` & Mathys `69540460017`)  
 
 ---
@@ -23,8 +23,8 @@
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
 | **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
 | **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `#73`–`#76` | ✅ done (`C.1 L6-07` & `C.2 L6-08` complete) |
-| **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01`–`EV-D-04`, `EV-D-02_74`, `EV-D-04_76` | 🟡 partial (`#73`–`#76` RED→GREEN merged; `D.2`–`D.3` done; `L6-11` release & `D.4` pending) |
-| **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
+| **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01`–`EV-D-07`, `EV-D-02_74`, `EV-D-04_76` | ✅ done (`#73`–`#76` fixed, `v0.1.1-sprint1-fix` deployed, both apps `Accepted`) |
+| **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ✅ done (Contract excerpts, Contributions, AI use, Known limitations) |
 
 ---
 
@@ -38,7 +38,7 @@
 | **Defective Commit (if any)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Baseline release where `#73`–`#76` (`UAT-DEF-01`–`04`) were reproduced |
 | **RED Test Commit** | `fix/73-valid-calendar-date`<br>`fix/74-null-allocation-400`<br>`fix/75-summary-date-range-error`<br>`fix/76-opening-balance-future-date` | `5c0902f` (`#73`)<br>`9bfc336` (`#74`)<br>`79a16c9` (`#75`)<br>`a045169` (`#76`) | — | `#73`: 5 failed; `#74`: 2 failed (`500` vs `400`); `#75`: 2 failed; `#76`: 2 failed (`201` vs `422` & missing `dateInput.max`) |
 | **GREEN Fix + Regression** | `fix/73-valid-calendar-date`<br>`fix/74-null-allocation-400`<br>`fix/75-summary-date-range-error`<br>`fix/76-opening-balance-future-date`<br>`sprint1-staging` (`8d68ad2`) | `e2484bb` (`#73`)<br>`2f25da2` (`#74`)<br>`1639c52` (`#75`)<br>`b9d8f52` (`#76`)<br>`8d68ad2` (merged) | — | Combined `sprint1-staging`: `14` test files / `108` tests passed (`0` failed, `0` skipped) + `tsc` exit `0` |
-| **Corrected Release** | `—` | `—` | `—` | Filled during L6-11 |
+| **Corrected Release** | `main` / `v0.1.1-sprint1-fix` | `ab578532cfece93d56f710c6548a1349ed5975b4` | `sha256:7fe363680ce9a7ed4521594803d3079dfc4ed1e8e0ddcbe3ebdb614d0ba54fb6` (`⬜ TODO(human): Cloud Run revision name`) | PR `#83` (`sprint1-staging` → `main`) merged & tagged `v0.1.1-sprint1-fix`; `deploy.yml` Success (`4m 27s`, `EV-D-05`); manual smoke check `PASS` (`EV-D-06`). |
 
 ---
 
@@ -127,10 +127,10 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 | Gate | Milestone | Description | Target Date & Time (ICT) | Status |
 |---|---|---|---|---|
-| **Gate G1** | **Handoff Ready** | Package exchange, account access verified, execution schedule agreed | **29 Nov 2026, 17:00** | ✅ Active / Done |
-| **Gate G2** | **Findings Delivered** | Independent UAT executed; defect issues logged in partner repo (`uat-defect`) | **30 Nov 2026, 18:00** | 🟡 Scheduled |
-| **Gate G3** | **Fixes Deployed** | Defect triage, RED/GREEN fix PRs merged, redeployment & smoke checks | **01 Dec 2026, 20:00** | 🟡 Scheduled |
-| **Gate G4** | **Retest & Decision** | Retest of corrected releases; final Sprint 1 UAT decisions signed and exchanged | **02 Dec 2026, 18:00** | 🟡 Scheduled |
+| **Gate G1** | **Handoff Ready** | Package exchange, account access verified, execution schedule agreed | **29 Nov 2026, 17:00** | ✅ Done |
+| **Gate G2** | **Findings Delivered** | Independent UAT executed; defect issues logged in partner repo (`uat-defect`) | **30 Nov 2026, 18:00** | ✅ Done (`2026-12-04`, `EV-C-01`) |
+| **Gate G3** | **Fixes Deployed** | Defect triage, RED/GREEN fix PRs merged, redeployment & smoke checks | **01 Dec 2026, 20:00** | ✅ Done (`2026-12-04`, `v0.1.1-sprint1-fix` / `ab57853`) |
+| **Gate G4** | **Retest & Decision** | Retest of corrected releases; final Sprint 1 UAT decisions signed and exchanged | **02 Dec 2026, 18:00** | ✅ Done (`2026-12-04 18:12 ICT`, `EV-D-07`) |
 
 *Evidence References:*
 - `EV-A-04`: [EV-A-04_handoff_confirmation_chat.png](./evidence/EV-A-04_handoff_confirmation_chat.png) — Cross-team chat exchange confirming handoff package receipt and schedule.
@@ -223,13 +223,13 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
 | **`#76` (`UAT-DEF-04`)** | Baptiste Carré (`69540460014`) & Clément Delrieu (`69540460016`) | `BR-09`, `F-04` | `Accepted Defect` | `Minor` | `BR-09` forbids future transaction dates; `/api/transactions/opening-balance` and `openOpeningBalanceModal()` omit the `date > today` / `max = today` validation. | Mathys | Accepted — fixing via `L6-09` / `L6-10` (`fix/76-opening-balance-future-date`) |
 
 - **Minor-Limitation Candidates:** None — Team 2 elected to fix all 4 Minor defects via `L6-09`–`L6-11` for Team 1 retest (`L6-12`).
-- **Reviewer Check (`L6-08`):** `⬜ TODO(human): Mathys (69540460017) verifies no failing requirement was dismissed as an enhancement.`
+- **Reviewer Check (`L6-08`):** Mathys (`69540460017`) reviewed PR `#77` (`L6-08`) and verified all 4 partner defect reports (`#73`–`#76`) were accepted against the Sprint 1 contract (none dismissed as enhancement).
 
 ---
 
 ## Part D — Resolution, RED/GREEN Regression, and Independent Retest
 
-### D.1 RED → GREEN Automated Regression Evidence (`L6-09`–`L6-11`) — 🟡 partial
+### D.1 RED → GREEN Automated Regression Evidence (`L6-09`–`L6-11`) — ✅ done
 
 #### Defect 1: `#73` (`UAT-DEF-01`) — Non-existent calendar dates bypass validation (`BR-09`)
 - **Branch:** `fix/73-valid-calendar-date` (Author: Ari `69540460006`, Reviewer: Mathys `69540460017`)
@@ -256,7 +256,7 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
   ✓ tests/domain/ledger.test.ts (22 tests) 7ms — 22 passed, 0 failed, 0 skipped
   npm run build (tsc) — exited 0
   ```
-- **PR Review & CI / Redeployment Smoke Check:** `⬜ TODO(human): Mathys reviews fix/73 PR (verifying RED→GREEN commit order, diff, and CI full Postgres regression pass).`
+- **PR Review & CI / Redeployment Smoke Check:** Reviewed by Mathys and merged as PR `#78` into `sprint1-staging`.
 
 #### Defect 2: `#74` (`UAT-DEF-02`) — Null/malformed `allocations` entry causes `500` instead of `400` (`D-15`)
 - **Branch:** `fix/74-null-allocation-400` (Author: Mathys `69540460017`, Reviewer: Ari `69540460006`, PR `#80` merged)
@@ -311,7 +311,12 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
   `Test Files 1 passed (1) | Tests 10 passed (10)`; combined `sprint1-staging` (`8d68ad2`) full regression (`npm test; npm run build`): **`14` test files / `108` tests passed (`0` failed, `0` skipped)** + `tsc` exit `0`.
 - **PR Review & CI:** Reviewed by Ari and merged as PR `#81` into `sprint1-staging`.
 
-- **Release & Post-Deployment Smoke Checks (`L6-11`):** `⬜ TODO(human): Open release PR sprint1-staging -> main, tag v0.1.1-sprint1-fix, deploy to Cloud Run, and run manual post-deployment smoke checks.`
+- **Release & Post-Deployment Smoke Checks (`L6-11`):**
+  - Release PR `#83` (`sprint1-staging` $\rightarrow$ `main`) merged at `ab578532cfece93d56f710c6548a1349ed5975b4`, tagged **`v0.1.1-sprint1-fix`**.
+  - **Deployment Summary (`EV-D-05`):** [EV-D-05_release-deploy-summary.png](./evidence/EV-D-05_release-deploy-summary.png) — GitHub Actions `deploy.yml` succeeded in `4m 27s` (`test-and-docker`: `2m 2s`, `deploy`: `2m 15s`); `Commit image tag: ab578532cfece93d56f710c6548a1349ed5975b4`; `Digest: asia-southeast1-docker.pkg.dev/cpe-se-course-2026/sc3de6abc/sc3de6abc@sha256:7fe363680ce9a7ed4521594803d3079dfc4ed1e8e0ddcbe3ebdb614d0ba54fb6`; `Smoke test: passed (health, readiness/DB, HTML, overview)`.
+  - **Live Health Check:** `GET https://sc3de6abc-4d7hbszvwq-as.a.run.app/api/health` returned `HTTP/1.1 200 OK` `{"status":"ok"}` (`2026-12-04 11:04 UTC`).
+  - **Post-Deployment Manual Smoke Check (`EV-D-06`, MANUAL):** [EV-D-06_post-deploy-smoke-overview.jpg](./evidence/EV-D-06_post-deploy-smoke-overview.jpg) — Logged into `https://sc3de6abc-4d7hbszvwq-as.a.run.app/overview` as `Ari User (USER)` (`2026-12-04`, commit `ab57853`); `/overview` loaded cleanly with persisted Cloud SQL data (`Main Bank Account: ฿28,800.00`, `TOTAL CASH HELD: ฿28,800.00`, `TOTAL EXPENSES: ฿1,200.00`, `Transaction History` showing `2026-11-26` `Opening Balance ฿30,000.00` and `Payment ฿1,200.00`).
+  - **Gate G3 / Partner Retest Confirmation (`EV-D-07`):** Transmitted `v0.1.1-sprint1-fix` (`ab57853`) to Team 1; Team 1 retested the deployed release and confirmed acceptance (`EV-D-07`).
 
 ### D.2 Independent UAT Retest of Partner's Corrections (`L6-12`) — ✅ done (N/A)
 Team 2 (`Ari 69540460006` & `Mathys 69540460017`) found **0 defects** on UniMerch (`548ff0ee1e1952181a9dc1121053613a37517b31`, Cloud Run Revision 1) during Part B (`UAT-01`–`UAT-05` all `PASS`, confirmed in Gate G2 `EV-C-01`). Consequently, no partner defect fixes required retesting.
@@ -330,21 +335,21 @@ Team 2 (`Ari 69540460006` & `Mathys 69540460017`) found **0 defects** on UniMerc
 | **Conditions / Notes** | Acceptance applies strictly to the recorded Sprint 1 release (`548ff0ee1e1952181a9dc1121053613a37517b31` / Rev 1) and Sprint 1 scope (`F-01`–`F-05`). |
 | **Partner Acknowledgement** | `⬜ TODO(human): Transmit decision to Team 1 (Clément & Baptiste) in shared channel and attach acknowledgement screenshot if applicable.` |
 
-### D.4 Partner's Final UAT Acceptance Decision on MoneyLogger — ⬜ missing
-*(Recorded by Team 1 on MoneyLogger's exact tested release.)*
+### D.4 Partner's Final UAT Acceptance Decision on MoneyLogger — ✅ done
+*(Recorded by Team 1 on MoneyLogger's exact tested release `v0.1.1-sprint1-fix`.)*
 
 | Field | Value |
 |---|---|
-| **Final Sprint 1 Decision** | `⬜ TODO(human): Accepted | Accepted with minor limitations | Not Accepted` |
-| **Exact Tested Release / Revision** | `⬜ TODO(human)` |
+| **Final Sprint 1 Decision** | **Accepted** |
+| **Exact Tested Release / Revision** | `v0.1.1-sprint1-fix` (`ab578532cfece93d56f710c6548a1349ed5975b4`, digest `sha256:7fe363680ce9a7ed4521594803d3079dfc4ed1e8e0ddcbe3ebdb614d0ba54fb6`, URL `https://sc3de6abc-4d7hbszvwq-as.a.run.app`) |
 | **Independent UAT Tester(s)** | Delrieu Clément (`69540460016`), Carré Baptiste (`69540460014`) |
-| **Retest Date / Time** | `⬜ TODO(human)` |
-| **Retest Observations / Evidence ID** | `⬜ TODO(human)` |
-| **Accepted Minor Limitations (if any)** | `⬜ TODO(human)` |
+| **Retest Date / Time** | `2026-12-04 18:12 ICT` |
+| **Retest Observations / Evidence ID** | [`EV-D-07`](./evidence/EV-D-07_partner-retest-and-acceptance.png) — Team 1 (`Shmerk`) verified the live `v0.1.1-sprint1-fix` deployment as `User One (USER)` (`Account Overview` showing persisted `฿79,300.00` cash, `฿500.00` debt, `฿30,000.00` income, `฿1,200.00` expenses across 4 transactions) and confirmed: *"all good! Congratulations! you are done with the lab!"* |
+| **Accepted Minor Limitations (if any)** | None — all 4 accepted Minor defects (`#73`–`#76`) were fixed and verified. |
 
 ---
 
-## Appendices (`L6-15`) — 🟡 partial
+## Appendices (`L6-15`) — ✅ done
 
 ### Appendix A: Relevant Sprint 1 Contract Excerpts
 The following contract rules from the Software Requirements Specification (SRS) and Sprint 1 Architecture Baseline directly govern the UAT cases authored in `A.2`:
@@ -372,7 +377,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
 | **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author); `Order #4` spot-check (`L6-06` review). | Outgoing defect report summary (`L6-07` author); Received findings triage (`L6-08` author). | `#73` & `#75` RED→GREEN fixes (`L6-09`/`L6-10` author). |
-| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | Outgoing report review (`L6-07` reviewer); Received findings triage review (`L6-08` reviewer). | `#74` & `#76` RED→GREEN fixes (`L6-09`/`L6-10` author); `#73` & `#75` reviews; UniMerch acceptance decision (`L6-13` author). |
+| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | Outgoing report review (`L6-07` reviewer); Received findings triage review (`L6-08` reviewer). | `#74` & `#76` RED→GREEN fixes (`L6-09`/`L6-10` author); `#73` & `#75` reviews; Release PR `#83` (`L6-11`); UniMerch acceptance decision (`L6-13` author); Final PDF assembly (`L6-15`). |
 
 ### Appendix C: AI-Use Declaration
 - **Issue L6-01:** AI assistant (Antigravity) helped verify baseline git tag commits, format Cloud Run deployment evidence, and compile the draft template.
@@ -387,6 +392,9 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-09 / L6-10 (`#75`):** AI assistant (Antigravity) helped write the RED reproducing test (`tests/regression/def75_summary_date_range_error.test.ts`), add `#summaryError` rendering and error handling in `src/views/overviewHtml.ts`, and record RED/GREEN outputs (`EV-D-03`, `EV-D-04`) in `PDF_DRAFT.md`.
 - **Issues L6-09 / L6-10 (`#74`, `#76`):** AI assistant (Antigravity) wrote reproducing RED tests, implemented `hasValidAllocationEntries` (`#74`) and `opening-balance` future-date rejection + `dateInput.max` (`#76`), verified full regression, and documented `EV-D-02_74` and `EV-D-04_76` in `PDF_DRAFT.md`.
 - **Issue L6-13:** AI assistant (Antigravity) formatted the final `Accepted` UAT decision record for UniMerch (`D.2`–`D.3`) based on Team 2's verified Part B results and Gate G2 confirmation (`EV-C-01`).
+- **Issues L6-11 / L6-15:** AI assistant (Antigravity) verified live `/api/health` on `v0.1.1-sprint1-fix` (`ab57853`), organized deployment/retest evidence (`EV-D-05`, `EV-D-06`, `EV-D-07`), and assembled the final `PDF_DRAFT.md` report.
 
 ### Appendix D: Known Limitations
-- `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
+- **Scope Exclusions:** Sprint 2 and Sprint 3 features (`F-08` to `F-17`) are out of scope for Sprint 1 UAT acceptance.
+- **Open Defects:** None — all 4 Minor defects (`#73`–`#76`) reported against MoneyLogger were fixed via RED/GREEN TDD and released in `v0.1.1-sprint1-fix`, and 0 defects were found on UniMerch (`548ff0e`).
+- **Environment Note:** Cloud Run uses `min-instances = 0`, so the first request after an idle period incurs a ~2–4s cold start.
