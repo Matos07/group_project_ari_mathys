@@ -14,6 +14,26 @@ import { formatSatang } from '../utils/currency.js';
 
 export const transactionsRouter = Router();
 
+/**
+ * Validates that allocations is a non-empty array of non-null objects
+ * containing a non-empty string targetAccountId (D-15).
+ */
+function hasValidAllocationEntries(
+  allocations: unknown
+): allocations is Array<{ targetAccountId: string; amountMinor?: unknown; memo?: unknown }> {
+  if (!Array.isArray(allocations) || allocations.length === 0) {
+    return false;
+  }
+  return allocations.every(
+    (entry) =>
+      entry !== null &&
+      typeof entry === 'object' &&
+      !Array.isArray(entry) &&
+      typeof (entry as Record<string, unknown>).targetAccountId === 'string' &&
+      ((entry as Record<string, unknown>).targetAccountId as string).trim() !== ''
+  );
+}
+
 // Financial endpoints require role USER (BR-16, FR-04)
 transactionsRouter.use(requireAuth, requireRole('USER'));
 
@@ -202,9 +222,12 @@ transactionsRouter.post(
         return;
       }
 
-      if (!Array.isArray(allocations) || allocations.length === 0) {
+      if (!hasValidAllocationEntries(allocations)) {
         res.status(400).json({
-          error: { code: 'INVALID_INPUT', message: 'allocations must be a non-empty array' }
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'allocations must be a non-empty array of objects with a valid targetAccountId'
+          }
         });
         return;
       }
@@ -440,9 +463,12 @@ transactionsRouter.post(
         return;
       }
 
-      if (!Array.isArray(allocations) || allocations.length === 0) {
+      if (!hasValidAllocationEntries(allocations)) {
         res.status(400).json({
-          error: { code: 'INVALID_INPUT', message: 'allocations must be a non-empty array' }
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'allocations must be a non-empty array of objects with a valid targetAccountId'
+          }
         });
         return;
       }

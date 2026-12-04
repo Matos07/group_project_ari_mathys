@@ -1,0 +1,27 @@
+Evidence ID: EV-D-02
+Issue: #74 (UAT-DEF-02) — Null/non-object allocation entries caused 500 instead of 400 INVALID_INPUT
+Author: Mathys (69540460017)
+Branch: fix/74-null-allocation-400
+Date: 2026-12-04 10:46–10:51 CET (16:46–16:51 ICT)
+
+=== 1. RED Phase (L6-09) ===
+RED Commit: 9bfc336ca08806f25333a390268213af67093214
+Command: npx vitest run tests/transactions/receipt.test.ts tests/transactions/payment.test.ts
+Test Files: 2 failed (2)
+Tests: 2 failed | 24 passed (26)
+
+Failures:
+1) tests/transactions/payment.test.ts > rejects null or non-object allocation entries with 400 INVALID_INPUT instead of 500 (#74)
+   AssertionError: expected 500 to be 400 // Object.is equality
+2) tests/transactions/receipt.test.ts > rejects null or non-object allocation entries with 400 INVALID_INPUT instead of 500 (#74)
+   AssertionError: expected 500 to be 400 // Object.is equality
+
+=== 2. GREEN Phase (L6-10) ===
+Targeted Command: npx vitest run tests/transactions/receipt.test.ts tests/transactions/payment.test.ts
+Result: Test Files 2 passed (2) | Tests 26 passed (26) | 0 failed | 0 skipped
+
+Full Regression Command: npm test && npm run build
+Result:
+  Test Files  12 passed (12)
+       Tests  100 passed (100) (0 failed, 0 skipped)
+  Build (`tsc`): exited with code 0
