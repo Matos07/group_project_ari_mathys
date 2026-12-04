@@ -683,36 +683,148 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
     const sizeNum = parseInt(String(pageSizeQuery ?? '20'), 10);
     const pageSize = Number.isInteger(sizeNum) && sizeNum > 0 ? Math.min(100, sizeNum) : 20;
 
+    // F-14 optional filter parameters
+    const { fromDate, toDate, accountId, minAmountMinor, maxAmountMinor, q } = req.query;
+
+    let fromStr: string | undefined;
+    if (fromDate !== undefined && fromDate !== null && String(fromDate).trim() !== '') {
+      fromStr = String(fromDate).trim();
+      if (!isValidCalendarDate(fromStr)) {
+        res.status(400).json({
+          error: { code: 'INVALID_DATE', message: 'fromDate must be a valid date in YYYY-MM-DD format' }
+        });
+        return;
+      }
+    }
+
+    let toStr: string | undefined;
+    if (toDate !== undefined && toDate !== null && String(toDate).trim() !== '') {
+      toStr = String(toDate).trim();
+      if (!isValidCalendarDate(toStr)) {
+        res.status(400).json({
+          error: { code: 'INVALID_DATE', message: 'toDate must be a valid date in YYYY-MM-DD format' }
+        });
+        return;
+      }
+    }
+
+    if (fromStr && toStr && fromStr > toStr) {
+      res.status(400).json({
+        error: { code: 'INVALID_DATE_RANGE', message: 'fromDate cannot be after toDate' }
+      });
+      return;
+    }
+
+    let minMinor: number | undefined;
+    if (minAmountMinor !== undefined && minAmountMinor !== null && String(minAmountMinor).trim() !== '') {
+      const parsed = Number(String(minAmountMinor).trim());
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        res.status(400).json({
+          error: { code: 'INVALID_INPUT', message: 'minAmountMinor must be a non-negative integer' }
+        });
+        return;
+      }
+      minMinor = parsed;
+    }
+
+    let maxMinor: number | undefined;
+    if (maxAmountMinor !== undefined && maxAmountMinor !== null && String(maxAmountMinor).trim() !== '') {
+      const parsed = Number(String(maxAmountMinor).trim());
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        res.status(400).json({
+          error: { code: 'INVALID_INPUT', message: 'maxAmountMinor must be a non-negative integer' }
+        });
+        return;
+      }
+      maxMinor = parsed;
+    }
+
+    if (minMinor !== undefined && maxMinor !== undefined && minMinor > maxMinor) {
+      res.status(400).json({
+        error: { code: 'INVALID_INPUT', message: 'minAmountMinor cannot exceed maxAmountMinor' }
+      });
+      return;
+    }
+
+    const accountIdStr =
+      accountId !== undefined && accountId !== null && String(accountId).trim() !== ''
+        ? String(accountId).trim()
+        : undefined;
+
+    const qLower =
+      q !== undefined && q !== null && String(q).trim() !== ''
+        ? String(q).trim().toLowerCase()
+        : undefined;
+
+    const where: Prisma.TransactionWhereInput = { userId };
+
+    if (fromStr || toStr) {
+      where.transactionDate = {
+        ...(fromStr ? { gte: fromStr } : {}),
+        ...(toStr ? { lte: toStr } : {})
+      };
+    }
+
+    if (minMinor !== undefined || maxMinor !== undefined) {
+      where.totalMinor = {
+        ...(minMinor !== undefined ? { gte: minMinor } : {}),
+        ...(maxMinor !== undefined ? { lte: maxMinor } : {})
+      };
+    }
+
+    if (accountIdStr) {
+      where.OR = [
+        { mainAccountId: accountIdStr },
+        { allocations: { some: { targetAccountId: accountIdStr } } }
+      ];
+    }
+
     const skip = (page - 1) * pageSize;
     const take = pageSize;
 
-    const [totalCount, transactions] = await Promise.all([
-      prisma.transaction.count({
-        where: { userId }
-      }),
-      prisma.transaction.findMany({
-        where: { userId },
-        include: {
-          mainAccount: true,
-          replacesTransaction: {
-            select: { id: true }
+    const historyInclude = {
+      mainAccount: true,
+      replacesTransaction: {
+        select: { id: true }
+      },
+      allocations: {
+        include: { targetAccount: true },
+        orderBy: { id: 'asc' as const }
+      }
+    };
+
+    let totalCount: number;
+    let transactions;
+
+    if (qLower) {
+      const candidates = await prisma.transaction.findMany({
+        where,
+        include: historyInclude,
+        orderBy: { createdAt: 'desc' }
+      });
+      const matched = candidates.filter(
+        (t) =>
+          t.description.toLowerCase().includes(qLower) ||
+          t.allocations.some((line) => line.memo.toLowerCase().includes(qLower))
+      );
+      totalCount = matched.length;
+      transactions = matched.slice(skip, skip + take);
+    } else {
+      const [count, rows] = await Promise.all([
+        prisma.transaction.count({ where }),
+        prisma.transaction.findMany({
+          where,
+          include: historyInclude,
+          orderBy: {
+            createdAt: 'desc'
           },
-          allocations: {
-            include: {
-              targetAccount: true
-            },
-            orderBy: {
-              id: 'asc'
-            }
-          }
-        },
-        orderBy: {
-          createdAt: 'desc'
-        },
-        skip,
-        take
-      })
-    ]);
+          skip,
+          take
+        })
+      ]);
+      totalCount = count;
+      transactions = rows;
+    }
 
     const totalPages = Math.ceil(totalCount / pageSize);
 
