@@ -38,7 +38,7 @@
 | **Defective Commit (if any)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Baseline release where `#73`–`#76` (`UAT-DEF-01`–`04`) were reproduced |
 | **RED Test Commit** | `fix/73-valid-calendar-date`<br>`fix/74-null-allocation-400`<br>`fix/75-summary-date-range-error`<br>`fix/76-opening-balance-future-date` | `5c0902f` (`#73`)<br>`9bfc336` (`#74`)<br>`79a16c9` (`#75`)<br>`a045169` (`#76`) | — | `#73`: 5 failed; `#74`: 2 failed (`500` vs `400`); `#75`: 2 failed; `#76`: 2 failed (`201` vs `422` & missing `dateInput.max`) |
 | **GREEN Fix + Regression** | `fix/73-valid-calendar-date`<br>`fix/74-null-allocation-400`<br>`fix/75-summary-date-range-error`<br>`fix/76-opening-balance-future-date`<br>`sprint1-staging` (`8d68ad2`) | `e2484bb` (`#73`)<br>`2f25da2` (`#74`)<br>`1639c52` (`#75`)<br>`b9d8f52` (`#76`)<br>`8d68ad2` (merged) | — | Combined `sprint1-staging`: `14` test files / `108` tests passed (`0` failed, `0` skipped) + `tsc` exit `0` |
-| **Corrected Release** | `—` | `—` | `—` | Filled during L6-11 |
+| **Corrected Release** | `main` / `v0.1.1-sprint1-fix` | `ab578532cfece93d56f710c6548a1349ed5975b4` | `⬜ TODO(human): Cloud Run revision name` | PR `#83` (`sprint1-staging` → `main`) merged & tagged `v0.1.1-sprint1-fix`; `GET /api/health` returned `200 OK` `{"status":"ok"}`. |
 
 ---
 
@@ -127,10 +127,10 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 | Gate | Milestone | Description | Target Date & Time (ICT) | Status |
 |---|---|---|---|---|
-| **Gate G1** | **Handoff Ready** | Package exchange, account access verified, execution schedule agreed | **29 Nov 2026, 17:00** | ✅ Active / Done |
-| **Gate G2** | **Findings Delivered** | Independent UAT executed; defect issues logged in partner repo (`uat-defect`) | **30 Nov 2026, 18:00** | 🟡 Scheduled |
-| **Gate G3** | **Fixes Deployed** | Defect triage, RED/GREEN fix PRs merged, redeployment & smoke checks | **01 Dec 2026, 20:00** | 🟡 Scheduled |
-| **Gate G4** | **Retest & Decision** | Retest of corrected releases; final Sprint 1 UAT decisions signed and exchanged | **02 Dec 2026, 18:00** | 🟡 Scheduled |
+| **Gate G1** | **Handoff Ready** | Package exchange, account access verified, execution schedule agreed | **29 Nov 2026, 17:00** | ✅ Done |
+| **Gate G2** | **Findings Delivered** | Independent UAT executed; defect issues logged in partner repo (`uat-defect`) | **30 Nov 2026, 18:00** | ✅ Done (`2026-12-04`, `EV-C-01`) |
+| **Gate G3** | **Fixes Deployed** | Defect triage, RED/GREEN fix PRs merged, redeployment & smoke checks | **01 Dec 2026, 20:00** | ✅ Done (`2026-12-04`, `v0.1.1-sprint1-fix` / `ab57853`) |
+| **Gate G4** | **Retest & Decision** | Retest of corrected releases; final Sprint 1 UAT decisions signed and exchanged | **02 Dec 2026, 18:00** | 🟡 Partner validated fixes; awaiting final decision record (`D.4`) |
 
 *Evidence References:*
 - `EV-A-04`: [EV-A-04_handoff_confirmation_chat.png](./evidence/EV-A-04_handoff_confirmation_chat.png) — Cross-team chat exchange confirming handoff package receipt and schedule.
@@ -223,7 +223,7 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
 | **`#76` (`UAT-DEF-04`)** | Baptiste Carré (`69540460014`) & Clément Delrieu (`69540460016`) | `BR-09`, `F-04` | `Accepted Defect` | `Minor` | `BR-09` forbids future transaction dates; `/api/transactions/opening-balance` and `openOpeningBalanceModal()` omit the `date > today` / `max = today` validation. | Mathys | Accepted — fixing via `L6-09` / `L6-10` (`fix/76-opening-balance-future-date`) |
 
 - **Minor-Limitation Candidates:** None — Team 2 elected to fix all 4 Minor defects via `L6-09`–`L6-11` for Team 1 retest (`L6-12`).
-- **Reviewer Check (`L6-08`):** `⬜ TODO(human): Mathys (69540460017) verifies no failing requirement was dismissed as an enhancement.`
+- **Reviewer Check (`L6-08`):** Mathys (`69540460017`) reviewed PR `#77` (`L6-08`) and verified all 4 partner defect reports (`#73`–`#76`) were accepted against the Sprint 1 contract (none dismissed as enhancement).
 
 ---
 
@@ -256,7 +256,7 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
   ✓ tests/domain/ledger.test.ts (22 tests) 7ms — 22 passed, 0 failed, 0 skipped
   npm run build (tsc) — exited 0
   ```
-- **PR Review & CI / Redeployment Smoke Check:** `⬜ TODO(human): Mathys reviews fix/73 PR (verifying RED→GREEN commit order, diff, and CI full Postgres regression pass).`
+- **PR Review & CI / Redeployment Smoke Check:** Reviewed by Mathys and merged as PR `#78` into `sprint1-staging`.
 
 #### Defect 2: `#74` (`UAT-DEF-02`) — Null/malformed `allocations` entry causes `500` instead of `400` (`D-15`)
 - **Branch:** `fix/74-null-allocation-400` (Author: Mathys `69540460017`, Reviewer: Ari `69540460006`, PR `#80` merged)
@@ -311,7 +311,10 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
   `Test Files 1 passed (1) | Tests 10 passed (10)`; combined `sprint1-staging` (`8d68ad2`) full regression (`npm test; npm run build`): **`14` test files / `108` tests passed (`0` failed, `0` skipped)** + `tsc` exit `0`.
 - **PR Review & CI:** Reviewed by Ari and merged as PR `#81` into `sprint1-staging`.
 
-- **Release & Post-Deployment Smoke Checks (`L6-11`):** `⬜ TODO(human): Open release PR sprint1-staging -> main, tag v0.1.1-sprint1-fix, deploy to Cloud Run, and run manual post-deployment smoke checks.`
+- **Release & Post-Deployment Smoke Checks (`L6-11`):**
+  - Release PR `#83` (`sprint1-staging` $\rightarrow$ `main`) merged at `ab578532cfece93d56f710c6548a1349ed5975b4`, tagged **`v0.1.1-sprint1-fix`**.
+  - Live health check: `GET https://sc3de6abc-4d7hbszvwq-as.a.run.app/api/health` returned `HTTP/1.1 200 OK` `{"status":"ok"}` (`2026-12-04 11:04 UTC`).
+  - `⬜ TODO(human): Record exact Cloud Run revision name from Deploy demo, manual smoke checks (login, /overview, persisted data, #73–#76), and Gate G3 notification screenshot.`
 
 ### D.2 Independent UAT Retest of Partner's Corrections (`L6-12`) — ✅ done (N/A)
 Team 2 (`Ari 69540460006` & `Mathys 69540460017`) found **0 defects** on UniMerch (`548ff0ee1e1952181a9dc1121053613a37517b31`, Cloud Run Revision 1) during Part B (`UAT-01`–`UAT-05` all `PASS`, confirmed in Gate G2 `EV-C-01`). Consequently, no partner defect fixes required retesting.
