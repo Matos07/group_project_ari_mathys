@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db/client.js';
+import { config } from '../config/env.js';
 import { AppError } from '../errors/AppError.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import {
@@ -70,8 +71,16 @@ async function executeAtomicTransaction(params: {
   ).sort();
 
   return prisma.$transaction(async (tx) => {
-    // Acquire deterministic row-level locks on all involved accounts (NFR-13)
-    await tx.$queryRaw`SELECT id FROM "Account" WHERE id IN (${Prisma.join(lockedIds)}) ORDER BY id FOR UPDATE`;
+    if (config.databaseUrl.startsWith('postgres')) {
+      // Acquire deterministic row-level locks on all involved accounts (NFR-13)
+      await tx.$queryRaw`SELECT id FROM "Account" WHERE id IN (${Prisma.join(lockedIds)}) ORDER BY id FOR UPDATE`;
+    } else {
+      // On SQLite (local dev/tests), acquire an immediate write lock on the involved accounts
+      await tx.account.updateMany({
+        where: { id: { in: lockedIds } },
+        data: { updatedAt: new Date() }
+      });
+    }
 
     const userAccounts = await tx.account.findMany({ where: { userId } });
     const existingTransactions = await tx.transaction.findMany({
