@@ -408,6 +408,27 @@ describe('F-06: Payment and Charge Transactions (FR-14, FR-15, BR-01, BR-03, BR-
     expect(afterLineCount).toBe(beforeLineCount);
   });
 
+  it('rejects null or non-object allocation entries with 400 INVALID_INPUT instead of 500 (#74)', async () => {
+    const { cookie, user } = await loginAs('demo.user1@example.test');
+    const accounts = await prisma.account.findMany({ where: { userId: user.id } });
+    const creditCard = accounts.find((a) => a.name === 'Credit Card')!;
+
+    const res = await request(app)
+      .post('/api/transactions/payment')
+      .set('Cookie', cookie)
+      .send({
+        mainAccountId: creditCard.id,
+        totalMinor: 50000,
+        transactionDate: '2026-10-23',
+        description: 'Malformed null allocation',
+        allocations: [null]
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBeDefined();
+    expect(res.body.error.code).toBe('INVALID_INPUT');
+  });
+
   it('serves overview page containing the payment/charge UI modal and controls (NFR-10)', async () => {
     const { cookie } = await loginAs('demo.user1@example.test');
 

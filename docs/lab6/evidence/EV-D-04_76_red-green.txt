@@ -1,0 +1,27 @@
+Evidence ID: EV-D-04
+Issue: #76 (UAT-DEF-04) — Opening balance omitted BR-09 future date rejection and modal max=today
+Author: Mathys (69540460017)
+Branch: fix/76-opening-balance-future-date
+Date: 2026-12-04 10:55–11:02 CET (16:55–17:02 ICT)
+
+=== 1. RED Phase (L6-09) ===
+RED Commit: a0451690f6d94c61f4ef1cc008b5517f6ea01671
+Command: npx vitest run tests/transactions/openingBalance.test.ts
+Test Files: 1 failed (1)
+Tests: 2 failed | 8 passed (10)
+
+Failures:
+1) tests/transactions/openingBalance.test.ts > rejects future date on opening balance with 422 FUTURE_DATE_DISALLOWED (BR-09, #76)
+   AssertionError: expected 201 to be 422 // Object.is equality
+2) tests/transactions/openingBalance.test.ts > serves overview page containing the opening balance UI modal and controls
+   AssertionError: expected 'function openOpeningBalanceModal(sele...' to contain 'dateInput.max'
+
+=== 2. GREEN Phase (L6-10) ===
+Targeted Command: npx vitest run tests/transactions/openingBalance.test.ts
+Result: Test Files 1 passed (1) | Tests 10 passed (10) | 0 failed | 0 skipped
+
+Full Regression Command: npm test; npm run build
+Result:
+  Test Files  12 passed (12)
+       Tests  99 passed (99) (0 failed, 0 skipped)
+  Build (`tsc`): exited with code 0

@@ -11,8 +11,29 @@ import {
   TransactionKind
 } from '../domain/ledger/index.js';
 import { formatSatang } from '../utils/currency.js';
+import { isValidCalendarDate } from '../utils/dateValidation.js';
 
 export const transactionsRouter = Router();
+
+/**
+ * Validates that allocations is a non-empty array of non-null objects
+ * containing a non-empty string targetAccountId (D-15).
+ */
+function hasValidAllocationEntries(
+  allocations: unknown
+): allocations is Array<{ targetAccountId: string; amountMinor?: unknown; memo?: unknown }> {
+  if (!Array.isArray(allocations) || allocations.length === 0) {
+    return false;
+  }
+  return allocations.every(
+    (entry) =>
+      entry !== null &&
+      typeof entry === 'object' &&
+      !Array.isArray(entry) &&
+      typeof (entry as Record<string, unknown>).targetAccountId === 'string' &&
+      ((entry as Record<string, unknown>).targetAccountId as string).trim() !== ''
+  );
+}
 
 // Financial endpoints require role USER (BR-16, FR-04)
 transactionsRouter.use(requireAuth, requireRole('USER'));
@@ -69,12 +90,22 @@ transactionsRouter.post(
       let transactionDate: string;
       if (date !== undefined && date !== null && String(date).trim() !== '') {
         const dateStr = String(date).trim();
-        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-        if (!dateRegex.test(dateStr) || isNaN(Date.parse(dateStr))) {
+        if (!isValidCalendarDate(dateStr)) {
           res.status(400).json({
             error: {
               code: 'INVALID_DATE',
               message: 'date must be a valid date in YYYY-MM-DD format'
+            }
+          });
+          return;
+        }
+        // Future date check (BR-09)
+        const today = new Date().toISOString().slice(0, 10);
+        if (dateStr > today) {
+          res.status(422).json({
+            error: {
+              code: 'FUTURE_DATE_DISALLOWED',
+              message: 'Transaction date cannot be in the future'
             }
           });
           return;
@@ -202,9 +233,12 @@ transactionsRouter.post(
         return;
       }
 
-      if (!Array.isArray(allocations) || allocations.length === 0) {
+      if (!hasValidAllocationEntries(allocations)) {
         res.status(400).json({
-          error: { code: 'INVALID_INPUT', message: 'allocations must be a non-empty array' }
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'allocations must be a non-empty array of objects with a valid targetAccountId'
+          }
         });
         return;
       }
@@ -217,9 +251,8 @@ transactionsRouter.post(
         return;
       }
 
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       const dateStr = String(transactionDate).trim();
-      if (!dateRegex.test(dateStr) || isNaN(Date.parse(dateStr))) {
+      if (!isValidCalendarDate(dateStr)) {
         res.status(400).json({
           error: { code: 'INVALID_DATE', message: 'transactionDate must be a valid date in YYYY-MM-DD format' }
         });
@@ -440,9 +473,12 @@ transactionsRouter.post(
         return;
       }
 
-      if (!Array.isArray(allocations) || allocations.length === 0) {
+      if (!hasValidAllocationEntries(allocations)) {
         res.status(400).json({
-          error: { code: 'INVALID_INPUT', message: 'allocations must be a non-empty array' }
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'allocations must be a non-empty array of objects with a valid targetAccountId'
+          }
         });
         return;
       }
@@ -455,9 +491,8 @@ transactionsRouter.post(
         return;
       }
 
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       const dateStr = String(transactionDate).trim();
-      if (!dateRegex.test(dateStr) || isNaN(Date.parse(dateStr))) {
+      if (!isValidCalendarDate(dateStr)) {
         res.status(400).json({
           error: { code: 'INVALID_DATE', message: 'transactionDate must be a valid date in YYYY-MM-DD format' }
         });

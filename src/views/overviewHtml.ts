@@ -490,6 +490,8 @@ export const overviewHtml = `<!DOCTYPE html>
           </div>
         </div>
 
+        <div id="summaryError" class="alert-error" style="display: none; margin-bottom: 0.75rem;"></div>
+
         <div class="summary-grid">
           <div class="card card-income">
             <div class="card-title">Total Income</div>
@@ -944,6 +946,12 @@ export const overviewHtml = `<!DOCTYPE html>
     let currentSummaryTo = '';
 
     async function fetchSummary() {
+      const errorEl = document.getElementById('summaryError');
+      if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.textContent = '';
+      }
+
       try {
         let url = '/api/summary/income-expense';
         const params = new URLSearchParams();
@@ -953,7 +961,14 @@ export const overviewHtml = `<!DOCTYPE html>
         if (qs) url += '?' + qs;
 
         const res = await fetch(url, { credentials: 'include' });
-        if (!res.ok) return;
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          if (errorEl) {
+            errorEl.textContent = (errData && errData.error && errData.error.message) || 'Failed to load period summary';
+            errorEl.style.display = 'block';
+          }
+          return;
+        }
         const data = await res.json();
         const incomeEl = document.getElementById('summaryIncome');
         const expenseEl = document.getElementById('summaryExpense');
@@ -1163,8 +1178,10 @@ export const overviewHtml = `<!DOCTYPE html>
       descInput.value = '';
       handleAmountInput('');
 
-      // Set default date to today YYYY-MM-DD
-      dateInput.value = new Date().toISOString().slice(0, 10);
+      // Set default date to today and max to today (BR-09)
+      const today = new Date().toISOString().slice(0, 10);
+      dateInput.value = today;
+      dateInput.max = today;
 
       // Populate accounts select
       select.innerHTML = '<option value="">-- Select an account --</option>';

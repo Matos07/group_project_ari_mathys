@@ -1,0 +1,28 @@
+Evidence ID: EV-A-01
+Issue: L6-01 (Freeze Sprint 1 baseline, version table, scope)
+Action: Verify Sprint 1 baseline commit on main and probe deployed Cloud Run health endpoint
+Expected Result: Baseline commit SHA matches deployed release and /api/health returns HTTP 200 {"status":"ok"}
+Date/Time: 2026-11-29 15:57:27 +07:00 (08:57:27 GMT)
+Tested Commit: 5398affee8fdbd47302f97ea2fbed41198aaf1dd (main, tag: v0.1.0-sprint1)
+Deployed Revision: sc3de6abc-00006-c8g (100% traffic, Deploy demo run #45563442164)
+Deployed Image: asia-southeast1-docker.pkg.dev/cpe-se-course-2026/sc3de6abc/sc3de6abc@sha256:9ac6484b74c3700dc96956d87bbfe87b3e82f2dfe465d35756f940a56ab03d22
+
+--- Command: git rev-parse "v0.1.0-sprint1^{commit}" ---
+5398affee8fdbd47302f97ea2fbed41198aaf1dd
+
+--- Command: git rev-parse HEAD; git log -1 --format="%H %ci %s" ---
+5398affee8fdbd47302f97ea2fbed41198aaf1dd
+5398affee8fdbd47302f97ea2fbed41198aaf1dd 2026-11-25 13:49:17 +0700 Merge pull request #47 from Matos07/lab5-staging
+
+--- Command: curl.exe -s -i https://sc3de6abc-4d7hbszvwq-as.a.run.app/api/health ---
+HTTP/1.1 200 OK
+x-powered-by: Express
+content-type: application/json; charset=utf-8
+etag: W/"f-VaSQ4oDUiZblZNAEkkN+sX+q3Sg"
+x-cloud-trace-context: 5bc89970929c0db9f41d3728c60f42f8;o=1
+date: Sun, 29 Nov 2026 08:57:27 GMT
+server: Google Frontend
+Content-Length: 15
+Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+{"status":"ok"}
