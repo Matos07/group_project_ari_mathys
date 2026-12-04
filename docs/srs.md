@@ -2,7 +2,7 @@
 
 **Course:** CPE 334, Semester 1/2026 | **Theme:** 7 - Personal Money and Expense Logging System
 **Team:** Ari CLEMENT--KOKKONEN - 69540460006 and Mathys PORTERAT - 69650460017 | **Repository:** : https://github.com/Matos07/group_project_ari_mathys
-**Document version:** v0.1 (baseline) - 2026-10-23
+**Document version:** v0.2 (Sprint 2 + Sprint 3 progress) - 2026-12-04
 **Related documents:** `docs/decisions.md`, `docs/features.md`, `docs/traceability.md`, `docs/sprints/plan.md`
 
 ## 1. Stakeholder problem and context
@@ -197,9 +197,10 @@ Sprint 1 and on the whole product in Sprint 3.
 
 ## 7. Decisions and questions
 
-Design decisions D-01 to D-25 are recorded with rationale in `docs/decisions.md`. The ones that shape requirements are:
+Design decisions D-01 to D-27 are recorded with rationale in `docs/decisions.md`. The ones that shape requirements are:
 money as integer minor units (D-06), balances derived from transactions (D-07), the allocation matrix (D-10), no overdraft
-and repayment cap (D-11), immutability in Sprint 1 (D-13), 404 for foreign resources (D-15).
+and repayment cap (D-11), immutability in Sprint 1 (D-13), 404 for foreign resources (D-15), PostgreSQL 16 + row locking (D-26),
+and void/replace audit linkage for Sprint 2 corrections (D-27).
 
 | ID | Question | Resolution |
 |---|---|---|

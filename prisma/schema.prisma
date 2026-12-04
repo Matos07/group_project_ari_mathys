@@ -80,10 +80,14 @@ model Transaction {
   mainAccountId   String
   mainAccount     Account          @relation("MainAccount", fields: [mainAccountId], references: [id], onDelete: Restrict)
   totalMinor      Int
-  transactionDate String
-  description     String           @default("")
-  createdAt       DateTime         @default(now())
-  allocations     AllocationLine[]
+  transactionDate     String
+  description         String           @default("")
+  createdAt           DateTime         @default(now())
+  voidedAt            DateTime?
+  replacedById        String?          @unique
+  replacedBy          Transaction?     @relation("TransactionCorrection", fields: [replacedById], references: [id], onDelete: SetNull)
+  replacesTransaction Transaction?     @relation("TransactionCorrection")
+  allocations         AllocationLine[]
 }
 
 model AllocationLine {

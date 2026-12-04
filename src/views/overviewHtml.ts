@@ -403,6 +403,7 @@ export const overviewHtml = `<!DOCTYPE html>
         <p class="subtitle">Live Derived Balances & Financial Position</p>
       </div>
       <div class="header-actions">
+        <button id="createAccountBtn" class="btn-secondary" onclick="openCreateAccountModal()" style="display: none;">+ New Account</button>
         <button id="makePaymentBtn" class="btn-primary" onclick="openPaymentModal()" style="display: none;">+ Record Payment</button>
         <button id="receiveMoneyBtn" class="btn-primary" onclick="openReceiveMoneyModal()" style="display: none;">+ Receive Money</button>
         <button id="openModalBtn" class="btn-primary" onclick="openOpeningBalanceModal()" style="display: none;">+ Record Opening Balance</button>
@@ -474,6 +475,10 @@ export const overviewHtml = `<!DOCTYPE html>
       <h2 class="section-title">Loans Given (Owed to You)</h2>
       <div id="receivableList" class="accounts-list"></div>
 
+      <!-- Income & Expense Categories (F-08) -->
+      <h2 class="section-title">Income &amp; Expense Categories</h2>
+      <div id="categoriesList" class="accounts-list"></div>
+
       <!-- Period Summary Widget (F-07, FR-22, BR-05) -->
       <div class="summary-section" style="margin-top: 2rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
@@ -525,6 +530,40 @@ export const overviewHtml = `<!DOCTYPE html>
           </div>
         </div>
 
+        <!-- Search & Filter Bar (F-14, FR-23, NFR-10) -->
+        <div class="history-filters" style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; background: #fff; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 0.75rem;">
+          <div>
+            <label for="historyFilterFrom" style="display: block; font-size: 0.75rem; color: #475569;">From</label>
+            <input type="date" id="historyFilterFrom" style="padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div>
+            <label for="historyFilterTo" style="display: block; font-size: 0.75rem; color: #475569;">To</label>
+            <input type="date" id="historyFilterTo" style="padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div>
+            <label for="historyFilterAccount" style="display: block; font-size: 0.75rem; color: #475569;">Account</label>
+            <select id="historyFilterAccount" style="padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px; min-width: 140px;">
+              <option value="">All accounts</option>
+            </select>
+          </div>
+          <div>
+            <label for="historyFilterMinBaht" style="display: block; font-size: 0.75rem; color: #475569;">Min (THB)</label>
+            <input type="number" id="historyFilterMinBaht" step="0.01" min="0" placeholder="0.00" style="width: 90px; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div>
+            <label for="historyFilterMaxBaht" style="display: block; font-size: 0.75rem; color: #475569;">Max (THB)</label>
+            <input type="number" id="historyFilterMaxBaht" step="0.01" min="0" placeholder="Any" style="width: 90px; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div style="flex: 1; min-width: 150px;">
+            <label for="historyFilterQ" style="display: block; font-size: 0.75rem; color: #475569;">Search</label>
+            <input type="text" id="historyFilterQ" placeholder="Description or memo..." style="width: 100%; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div style="display: flex; gap: 0.4rem;">
+            <button type="button" class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="applyHistoryFilters()">Apply</button>
+            <button type="button" class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="resetHistoryFilters()">Reset</button>
+          </div>
+        </div>
+
         <!-- History Loading & Empty States -->
         <div id="historyLoading" style="display: none; text-align: center; padding: 1.5rem; background: #fff; border-radius: 6px; border: 1px solid #e2e8f0;">
           <div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div>
@@ -561,6 +600,66 @@ export const overviewHtml = `<!DOCTYPE html>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Create Account Modal (F-08) -->
+  <div id="createAccountModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>New Account</h3>
+        <button class="modal-close" onclick="closeCreateAccountModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="createAccountAlert" class="alert-box alert-error" style="display: none;"></div>
+      <form id="createAccountForm" onsubmit="handleCreateAccountSubmit(event)">
+        <div class="form-group">
+          <label for="createAccountType">Account Type</label>
+          <select id="createAccountType" required onchange="updateCreateAccountSubtypes()">
+            <option value="CASH">Cash / Bank</option>
+            <option value="LOAN_TAKEN">Loan Taken / Credit Card</option>
+            <option value="LOAN_GIVEN">Loan Given (Receivable)</option>
+            <option value="INCOME">Income Category</option>
+            <option value="EXPENSE">Expense Category</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="createAccountSubtype">Subtype</label>
+          <select id="createAccountSubtype" required>
+            <option value="BANK">BANK</option>
+            <option value="WALLET">WALLET</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="createAccountName">Account Name</label>
+          <input type="text" id="createAccountName" maxlength="80" placeholder="e.g. Emergency Savings" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeCreateAccountModal()">Cancel</button>
+          <button type="submit" id="btnSubmitCreateAccount" class="btn-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rename Account Modal (F-08) -->
+  <div id="renameAccountModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Rename Account</h3>
+        <button class="modal-close" onclick="closeRenameAccountModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="renameAccountAlert" class="alert-box alert-error" style="display: none;"></div>
+      <form id="renameAccountForm" onsubmit="handleRenameAccountSubmit(event)">
+        <input type="hidden" id="renameAccountId" />
+        <div class="form-group">
+          <label for="renameAccountName">New Account Name</label>
+          <input type="text" id="renameAccountName" maxlength="80" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeRenameAccountModal()">Cancel</button>
+          <button type="submit" id="btnSubmitRenameAccount" class="btn-primary">Save Name</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -639,7 +738,7 @@ export const overviewHtml = `<!DOCTYPE html>
       <form id="receiveMoneyForm" onsubmit="handleReceiptSubmit(event)">
         <div class="form-group">
           <label for="receiptMainAccountSelect">Receiving Cash Account *</label>
-          <select id="receiptMainAccountSelect" required>
+          <select id="receiptMainAccountSelect" required onchange="handleReceiptMainAccountChange()">
             <option value="">-- Select receiving cash account --</option>
           </select>
         </div>
@@ -758,6 +857,41 @@ export const overviewHtml = `<!DOCTYPE html>
     </div>
   </div>
 
+  <!-- Correct Transaction Modal (F-12) -->
+  <div id="correctTransactionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="correctModalTitle">
+    <div class="modal-content" style="max-width: 560px;">
+      <h3 id="correctModalTitle">Correct Transaction</h3>
+      <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;">
+        Voids the original transaction and records a linked replacement (BR-19).
+      </p>
+      <div id="correctAlert" class="alert-error"></div>
+      <form id="correctTransactionForm" onsubmit="handleCorrectTransactionSubmit(event)">
+        <input type="hidden" id="correctTxId" />
+        <input type="hidden" id="correctTxKind" />
+        <div class="form-group">
+          <label for="correctTotalBaht">New Total Amount (THB) *</label>
+          <input type="number" id="correctTotalBaht" step="0.01" min="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="correctDate">Transaction Date *</label>
+          <input type="date" id="correctDate" required />
+        </div>
+        <div class="form-group">
+          <label for="correctDescription">Description</label>
+          <input type="text" id="correctDescription" placeholder="Reason for correction" />
+        </div>
+        <div id="correctAllocationsSection" class="form-group">
+          <label>Allocation Lines *</label>
+          <div id="correctAllocationsContainer" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeCorrectTransactionModal()">Cancel</button>
+          <button type="submit" id="btnSubmitCorrect" class="btn-primary">Save Correction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     let globalAccounts = [];
 
@@ -774,6 +908,7 @@ export const overviewHtml = `<!DOCTYPE html>
           if (user.role === 'ADMINISTRATOR') {
             return user;
           }
+          document.getElementById('createAccountBtn').style.display = 'inline-flex';
           document.getElementById('openModalBtn').style.display = 'inline-flex';
           document.getElementById('receiveMoneyBtn').style.display = 'inline-flex';
           document.getElementById('makePaymentBtn').style.display = 'inline-flex';
@@ -833,6 +968,7 @@ export const overviewHtml = `<!DOCTYPE html>
       } catch (e) {}
       document.getElementById('userInfo').style.display = 'none';
       document.getElementById('btnLogout').style.display = 'none';
+      document.getElementById('createAccountBtn').style.display = 'none';
       document.getElementById('openModalBtn').style.display = 'none';
       document.getElementById('receiveMoneyBtn').style.display = 'none';
       document.getElementById('makePaymentBtn').style.display = 'none';
@@ -901,10 +1037,25 @@ export const overviewHtml = `<!DOCTYPE html>
       const cashList = document.getElementById('cashList');
       const debtList = document.getElementById('debtList');
       const receivableList = document.getElementById('receivableList');
+      const categoriesList = document.getElementById('categoriesList');
+
+      const filterAccountSelect = document.getElementById('historyFilterAccount');
+      if (filterAccountSelect) {
+        const currentFilterAcc = filterAccountSelect.value;
+        filterAccountSelect.innerHTML = '<option value="">All accounts</option>';
+        (data.accounts || []).forEach(acc => {
+          const opt = document.createElement('option');
+          opt.value = acc.id;
+          opt.textContent = acc.name;
+          if (acc.id === currentFilterAcc) opt.selected = true;
+          filterAccountSelect.appendChild(opt);
+        });
+      }
 
       cashList.innerHTML = '';
       debtList.innerHTML = '';
       receivableList.innerHTML = '';
+      if (categoriesList) categoriesList.innerHTML = '';
 
       data.accounts.forEach(acc => {
         const item = document.createElement('div');
@@ -919,17 +1070,24 @@ export const overviewHtml = `<!DOCTYPE html>
             actionHtml = \`<button class="btn-sm" onclick="openOpeningBalanceModal('\${acc.id}')">+ Opening Balance</button>\`;
           }
         }
+        const manageHtml = \`<button class="btn-sm btn-outline-secondary" onclick="openRenameAccountModal('\${acc.id}')">Rename</button> <button class="btn-sm btn-outline-secondary" onclick="archiveAccount('\${acc.id}')">Archive</button>\`;
+
+        const balanceHtml = isEligible ? \`<div class="account-balance">\${acc.balanceFormatted}</div>\` : '';
 
         item.innerHTML = \`
           <div class="account-info">
-            <div class="account-name">\${acc.name}</div>
+            <div class="account-name"></div>
             <div class="account-sub">\${acc.subtype !== 'NONE' ? acc.subtype : acc.type}</div>
           </div>
           <div class="account-right">
-            <div class="account-balance">\${acc.balanceFormatted}</div>
-            \${actionHtml}
+            \${balanceHtml}
+            <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+              \${actionHtml}
+              \${manageHtml}
+            </div>
           </div>
         \`;
+        item.querySelector('.account-name').textContent = acc.name;
 
         if (acc.type === 'CASH') {
           cashList.appendChild(item);
@@ -937,6 +1095,8 @@ export const overviewHtml = `<!DOCTYPE html>
           debtList.appendChild(item);
         } else if (acc.type === 'LOAN_GIVEN') {
           receivableList.appendChild(item);
+        } else if (categoriesList) {
+          categoriesList.appendChild(item);
         }
       });
     }
@@ -1008,6 +1168,20 @@ export const overviewHtml = `<!DOCTYPE html>
     /* Transaction History Table Logic (F-07, FR-21, BR-10, NFR-10) */
     let currentHistoryPage = 1;
     let currentHistoryPageSize = 20;
+    let historyTransactionsCache = [];
+
+    function applyHistoryFilters() {
+      fetchHistory(1);
+    }
+
+    function resetHistoryFilters() {
+      const ids = ['historyFilterFrom', 'historyFilterTo', 'historyFilterAccount', 'historyFilterMinBaht', 'historyFilterMaxBaht', 'historyFilterQ'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      fetchHistory(1);
+    }
 
     async function fetchHistory(page = currentHistoryPage) {
       currentHistoryPage = page;
@@ -1024,7 +1198,24 @@ export const overviewHtml = `<!DOCTYPE html>
       if (empty) empty.style.display = 'none';
 
       try {
-        const res = await fetch(\`/api/transactions?page=\${currentHistoryPage}&pageSize=\${currentHistoryPageSize}\`, {
+        const params = new URLSearchParams({
+          page: String(currentHistoryPage),
+          pageSize: String(currentHistoryPageSize)
+        });
+        const fFrom = document.getElementById('historyFilterFrom')?.value;
+        const fTo = document.getElementById('historyFilterTo')?.value;
+        const fAcc = document.getElementById('historyFilterAccount')?.value;
+        const fMin = document.getElementById('historyFilterMinBaht')?.value;
+        const fMax = document.getElementById('historyFilterMaxBaht')?.value;
+        const fQ = document.getElementById('historyFilterQ')?.value?.trim();
+        if (fFrom) params.set('fromDate', fFrom);
+        if (fTo) params.set('toDate', fTo);
+        if (fAcc) params.set('accountId', fAcc);
+        if (fMin !== undefined && fMin !== '') params.set('minAmountMinor', String(Math.round(parseFloat(fMin) * 100)));
+        if (fMax !== undefined && fMax !== '') params.set('maxAmountMinor', String(Math.round(parseFloat(fMax) * 100)));
+        if (fQ) params.set('q', fQ);
+
+        const res = await fetch(\`/api/transactions?\${params.toString()}\`, {
           credentials: 'include'
         });
         if (!res.ok) throw new Error('Failed to fetch transactions');
@@ -1043,6 +1234,7 @@ export const overviewHtml = `<!DOCTYPE html>
 
         if (tableContainer) tableContainer.style.display = 'block';
         if (tbody) tbody.innerHTML = '';
+        historyTransactionsCache = transactions;
 
         transactions.forEach((tx) => {
           const tr = document.createElement('tr');
@@ -1067,6 +1259,19 @@ export const overviewHtml = `<!DOCTYPE html>
           const hasAllocations = tx.allocations && tx.allocations.length > 0;
           const toggleIcon = hasAllocations ? '&#9656;' : '&bull;';
           const cursorStyle = hasAllocations ? 'cursor: pointer;' : '';
+          const isVoided = Boolean(tx.voidedAt);
+          if (isVoided) {
+            tr.style.opacity = '0.6';
+            tr.style.backgroundColor = '#f8fafc';
+          }
+          const auditBadge = isVoided
+            ? '<span class="badge-status" style="background:#fee2e2;color:#b91c1c;margin-left:0.35rem;">VOIDED</span>'
+            : tx.replacesId
+              ? '<span class="badge-status" style="background:#dbeafe;color:#1d4ed8;margin-left:0.35rem;">CORRECTED</span>'
+              : '';
+          const correctBtn = isVoided
+            ? ''
+            : \` <button type="button" class="btn-sm" style="margin-left:0.5rem;" onclick="openCorrectTransactionModal('\${tx.id}')">Correct</button>\`;
 
           tr.innerHTML = \`
             <td style="padding: 0.75rem 1rem; text-align: center; \${cursorStyle}" onclick="\${hasAllocations ? \`toggleAllocations('\${tx.id}')\` : ''}">
@@ -1074,12 +1279,12 @@ export const overviewHtml = `<!DOCTYPE html>
             </td>
             <td style="padding: 0.75rem 1rem; font-weight: 500; color: #1e293b;">\${tx.transactionDate}</td>
             <td style="padding: 0.75rem 1rem;">
-              <span class="badge-status \${kindBadgeClass}">\${kindLabel}</span>
+              <span class="badge-status \${kindBadgeClass}">\${kindLabel}</span>\${auditBadge}
             </td>
             <td style="padding: 0.75rem 1rem; color: #334155; font-weight: 500;">\${tx.mainAccountName}</td>
             <td style="padding: 0.75rem 1rem; color: #64748b;">\${tx.description || '-'}</td>
             <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 700; color: \${amountColor};">
-              \${tx.totalFormatted}
+              \${tx.totalFormatted}\${correctBtn}
             </td>
           \`;
 
@@ -1355,16 +1560,47 @@ export const overviewHtml = `<!DOCTYPE html>
       modal.style.display = 'none';
     }
 
+    function handleReceiptMainAccountChange() {
+      const mainId = document.getElementById('receiptMainAccountSelect').value;
+      const rows = document.querySelectorAll('#allocationsContainer .allocation-row');
+      rows.forEach(r => {
+        const select = r.querySelector('.alloc-target');
+        const currentVal = select.value;
+        const receiptTargets = globalAccounts.filter(a => {
+          if (a.id === mainId) return false;
+          return a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
+        });
+        let optionsHtml = '<option value="">-- Select income, loan repayment, or transfer --</option>';
+        receiptTargets.forEach(acc => {
+          const selected = acc.id === currentVal ? 'selected' : '';
+          const label =
+            acc.type === 'INCOME'
+              ? acc.name
+              : acc.type === 'LOAN_GIVEN'
+                ? \`\${acc.name} (Loan Given - Repayment)\`
+                : \`\${acc.name} (Transfer)\`;
+          optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
+        });
+        select.innerHTML = optionsHtml;
+      });
+      updateAllocationSum();
+    }
+
     function addAllocationRow(targetAccountId = '', amount = '', memo = '') {
       const container = document.getElementById('allocationsContainer');
       const row = document.createElement('div');
       row.className = 'allocation-row';
 
-      const incomeAccounts = globalAccounts.filter(a => a.type === 'INCOME');
-      let optionsHtml = '<option value="">-- Select income category --</option>';
-      incomeAccounts.forEach(acc => {
+      const receiptTargets = globalAccounts.filter(a => a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'LOAN_TAKEN');
+      let optionsHtml = '<option value="">-- Select income, loan repayment, or borrowing --</option>';
+      receiptTargets.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
-        optionsHtml += \`<option value="\${acc.id}" \${selected}>\${acc.name}</option>\`;
+        const label = acc.type === 'INCOME'
+          ? acc.name
+          : acc.type === 'LOAN_GIVEN'
+            ? \`\${acc.name} (Loan Given - Repayment)\`
+            : \`\${acc.name} (Borrowing / Loan Taken)\`;
+        optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
       row.innerHTML = \`
@@ -1624,13 +1860,20 @@ export const overviewHtml = `<!DOCTYPE html>
 
         const eligibleAccounts = globalAccounts.filter(a => {
           if (a.id === mainId) return false; // BR-04: target cannot equal main
-          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN';
+          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
         });
 
-        let optionsHtml = '<option value="">-- Select expense or repayment --</option>';
+        let optionsHtml = '<option value="">-- Select expense, repayment, loan, or transfer --</option>';
         eligibleAccounts.forEach(acc => {
           const selected = acc.id === currentVal ? 'selected' : '';
-          const label = acc.type === 'EXPENSE' ? acc.name : \`\${acc.name} (Debt Repayment)\`;
+          const label =
+            acc.type === 'EXPENSE'
+              ? acc.name
+              : acc.type === 'LOAN_TAKEN'
+                ? \`\${acc.name} (Debt Repayment)\`
+                : acc.type === 'LOAN_GIVEN'
+                  ? \`\${acc.name} (Loan Given - Lend)\`
+                  : \`\${acc.name} (Transfer)\`;
           optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
         });
         select.innerHTML = optionsHtml;
@@ -1646,13 +1889,20 @@ export const overviewHtml = `<!DOCTYPE html>
       const mainId = document.getElementById('paymentMainAccountSelect').value;
       const eligibleAccounts = globalAccounts.filter(a => {
         if (a.id === mainId) return false;
-        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN';
+        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
       });
 
-      let optionsHtml = '<option value="">-- Select expense or repayment --</option>';
+      let optionsHtml = '<option value="">-- Select expense, repayment, loan, or transfer --</option>';
       eligibleAccounts.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
-        const label = acc.type === 'EXPENSE' ? acc.name : \`\${acc.name} (Debt Repayment)\`;
+        const label =
+          acc.type === 'EXPENSE'
+            ? acc.name
+            : acc.type === 'LOAN_TAKEN'
+              ? \`\${acc.name} (Debt Repayment)\`
+              : acc.type === 'LOAN_GIVEN'
+                ? \`\${acc.name} (Loan Given - Lend)\`
+                : \`\${acc.name} (Transfer)\`;
         optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
@@ -1854,6 +2104,212 @@ export const overviewHtml = `<!DOCTYPE html>
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Record Payment';
+      }
+    }
+
+    /* Account Management Modals & Handlers (F-08) */
+    const SUBTYPES_BY_TYPE = {
+      CASH: ['BANK', 'WALLET'],
+      LOAN_TAKEN: ['CREDIT_CARD', 'OTHER_LOAN'],
+      LOAN_GIVEN: ['NONE'],
+      INCOME: ['NONE'],
+      EXPENSE: ['NONE']
+    };
+
+    function updateCreateAccountSubtypes() {
+      const type = document.getElementById('createAccountType').value;
+      const subSelect = document.getElementById('createAccountSubtype');
+      const opts = SUBTYPES_BY_TYPE[type] || ['NONE'];
+      subSelect.innerHTML = opts.map(s => '<option value="' + s + '">' + s + '</option>').join('');
+    }
+
+    function openCreateAccountModal() {
+      document.getElementById('createAccountAlert').style.display = 'none';
+      document.getElementById('createAccountName').value = '';
+      document.getElementById('createAccountType').value = 'CASH';
+      updateCreateAccountSubtypes();
+      document.getElementById('createAccountModal').style.display = 'flex';
+    }
+
+    function closeCreateAccountModal() {
+      document.getElementById('createAccountModal').style.display = 'none';
+    }
+
+    async function handleCreateAccountSubmit(event) {
+      event.preventDefault();
+      const alertBox = document.getElementById('createAccountAlert');
+      const submitBtn = document.getElementById('btnSubmitCreateAccount');
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/accounts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            type: document.getElementById('createAccountType').value,
+            subtype: document.getElementById('createAccountSubtype').value,
+            name: document.getElementById('createAccountName').value
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Failed to create account');
+        }
+        closeCreateAccountModal();
+        await fetchAccounts();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    function openRenameAccountModal(accountId) {
+      const acc = globalAccounts.find(a => a.id === accountId);
+      if (!acc) return;
+      document.getElementById('renameAccountAlert').style.display = 'none';
+      document.getElementById('renameAccountId').value = acc.id;
+      document.getElementById('renameAccountName').value = acc.name;
+      document.getElementById('renameAccountModal').style.display = 'flex';
+    }
+
+    function closeRenameAccountModal() {
+      document.getElementById('renameAccountModal').style.display = 'none';
+    }
+
+    async function handleRenameAccountSubmit(event) {
+      event.preventDefault();
+      const alertBox = document.getElementById('renameAccountAlert');
+      const submitBtn = document.getElementById('btnSubmitRenameAccount');
+      const id = document.getElementById('renameAccountId').value;
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/accounts/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ name: document.getElementById('renameAccountName').value })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Failed to rename account');
+        }
+        closeRenameAccountModal();
+        await fetchAccounts();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function archiveAccount(accountId) {
+      const acc = globalAccounts.find(a => a.id === accountId);
+      if (!acc) return;
+      if (!confirm('Archive account "' + acc.name + '"? Historical transactions remain intact, but no new transactions can use it.')) {
+        return;
+      }
+      const res = await fetch('/api/accounts/' + encodeURIComponent(accountId), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ isActive: false })
+      });
+      if (res.ok) {
+        await fetchAccounts();
+      }
+    }
+
+    function openCorrectTransactionModal(txId) {
+      const tx = historyTransactionsCache.find(t => t.id === txId);
+      if (!tx) return;
+      document.getElementById('correctAlert').style.display = 'none';
+      document.getElementById('correctTxId').value = tx.id;
+      document.getElementById('correctTxKind').value = tx.kind;
+      document.getElementById('correctTotalBaht').value = (tx.totalMinor / 100).toFixed(2);
+      document.getElementById('correctDate').value = tx.transactionDate;
+      document.getElementById('correctDate').max = new Date().toISOString().slice(0, 10);
+      document.getElementById('correctDescription').value = tx.description || '';
+
+      const allocSection = document.getElementById('correctAllocationsSection');
+      const allocContainer = document.getElementById('correctAllocationsContainer');
+      allocContainer.innerHTML = '';
+
+      if (tx.kind === 'OPENING_BALANCE') {
+        allocSection.style.display = 'none';
+      } else {
+        allocSection.style.display = 'block';
+        (tx.allocations || []).forEach(line => {
+          const row = document.createElement('div');
+          row.className = 'correct-alloc-row';
+          row.style.display = 'flex';
+          row.style.gap = '0.5rem';
+          row.innerHTML = \`
+            <input type="hidden" class="correct-alloc-target" value="\${line.targetAccountId}" />
+            <span style="flex: 2; font-size: 0.85rem; align-self: center;">\${line.targetAccountName}</span>
+            <input type="number" class="correct-alloc-amount" step="0.01" min="0.01" value="\${(line.amountMinor / 100).toFixed(2)}" required style="flex: 1;" />
+            <input type="text" class="correct-alloc-memo" value="\${line.memo || ''}" placeholder="Memo" style="flex: 1;" />
+          \`;
+          allocContainer.appendChild(row);
+        });
+      }
+      document.getElementById('correctTransactionModal').style.display = 'flex';
+    }
+
+    function closeCorrectTransactionModal() {
+      document.getElementById('correctTransactionModal').style.display = 'none';
+    }
+
+    async function handleCorrectTransactionSubmit(event) {
+      event.preventDefault();
+      const alertBox = document.getElementById('correctAlert');
+      const submitBtn = document.getElementById('btnSubmitCorrect');
+      const txId = document.getElementById('correctTxId').value;
+      const kind = document.getElementById('correctTxKind').value;
+      const totalMinor = Math.round(parseFloat(document.getElementById('correctTotalBaht').value) * 100);
+      const transactionDate = document.getElementById('correctDate').value;
+      const description = document.getElementById('correctDescription').value;
+
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      try {
+        const payload = kind === 'OPENING_BALANCE'
+          ? { amountMinor: totalMinor, date: transactionDate, description }
+          : {
+              totalMinor,
+              transactionDate,
+              description,
+              allocations: Array.from(document.querySelectorAll('#correctAllocationsContainer .correct-alloc-row')).map(r => ({
+                targetAccountId: r.querySelector('.correct-alloc-target').value,
+                amountMinor: Math.round(parseFloat(r.querySelector('.correct-alloc-amount').value) * 100),
+                memo: r.querySelector('.correct-alloc-memo').value || undefined
+              }))
+            };
+
+        const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/correct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Failed to correct transaction');
+        }
+        closeCorrectTransactionModal();
+        await fetchAccounts();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
       }
     }
 
