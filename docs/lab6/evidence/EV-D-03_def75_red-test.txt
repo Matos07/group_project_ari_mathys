@@ -1,0 +1,17 @@
+Evidence ID: EV-D-03
+Issue: #75 (UAT-DEF-03) / L6-09 (RED)
+Branch: fix/75-summary-date-range-error
+RED Commit: 79a16c90b430099919f183a42edd9b9b6a1c9dbb
+Test File: tests/regression/def75_summary_date_range_error.test.ts
+Command: npx vitest run tests/regression/def75_summary_date_range_error.test.ts
+Date/Time: 2026-12-04 16:28 +07:00
+Counts: 1 failed test file | 2 failed | 0 passed | 0 skipped
+
+--- Actual RED Output ---
+ RUN  v3.2.7 C:/Users/aricl/OneDrive/Bureau/KMUTT_classes/swe/project/group_project_ari_mathys
+
+ ❯ tests/regression/def75_summary_date_range_error.test.ts (2 tests | 2 failed) 17ms
+   × Regression #75 (UAT-DEF-03): Period Summary UI surfaces 400 INVALID_DATE_RANGE (NFR-10) > renders a #summaryError element in the Period Summary section 11ms
+     → expected '<!DOCTYPE html>\n<html lang="en">\n<h…' to contain 'id="summaryError"'
+   × Regression #75 (UAT-DEF-03): Period Summary UI surfaces 400 INVALID_DATE_RANGE (NFR-10) > displays error message when API returns 400 INVALID_DATE_RANGE instead of silently ignoring 5ms
+     → expected 'none' not to be 'none' // Object.is equality
