@@ -530,6 +530,40 @@ export const overviewHtml = `<!DOCTYPE html>
           </div>
         </div>
 
+        <!-- Search & Filter Bar (F-14, FR-23, NFR-10) -->
+        <div class="history-filters" style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; background: #fff; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 0.75rem;">
+          <div>
+            <label for="historyFilterFrom" style="display: block; font-size: 0.75rem; color: #475569;">From</label>
+            <input type="date" id="historyFilterFrom" style="padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div>
+            <label for="historyFilterTo" style="display: block; font-size: 0.75rem; color: #475569;">To</label>
+            <input type="date" id="historyFilterTo" style="padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div>
+            <label for="historyFilterAccount" style="display: block; font-size: 0.75rem; color: #475569;">Account</label>
+            <select id="historyFilterAccount" style="padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px; min-width: 140px;">
+              <option value="">All accounts</option>
+            </select>
+          </div>
+          <div>
+            <label for="historyFilterMinBaht" style="display: block; font-size: 0.75rem; color: #475569;">Min (THB)</label>
+            <input type="number" id="historyFilterMinBaht" step="0.01" min="0" placeholder="0.00" style="width: 90px; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div>
+            <label for="historyFilterMaxBaht" style="display: block; font-size: 0.75rem; color: #475569;">Max (THB)</label>
+            <input type="number" id="historyFilterMaxBaht" step="0.01" min="0" placeholder="Any" style="width: 90px; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div style="flex: 1; min-width: 150px;">
+            <label for="historyFilterQ" style="display: block; font-size: 0.75rem; color: #475569;">Search</label>
+            <input type="text" id="historyFilterQ" placeholder="Description or memo..." style="width: 100%; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div style="display: flex; gap: 0.4rem;">
+            <button type="button" class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="applyHistoryFilters()">Apply</button>
+            <button type="button" class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="resetHistoryFilters()">Reset</button>
+          </div>
+        </div>
+
         <!-- History Loading & Empty States -->
         <div id="historyLoading" style="display: none; text-align: center; padding: 1.5rem; background: #fff; border-radius: 6px; border: 1px solid #e2e8f0;">
           <div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div>
@@ -970,6 +1004,19 @@ export const overviewHtml = `<!DOCTYPE html>
       const receivableList = document.getElementById('receivableList');
       const categoriesList = document.getElementById('categoriesList');
 
+      const filterAccountSelect = document.getElementById('historyFilterAccount');
+      if (filterAccountSelect) {
+        const currentFilterAcc = filterAccountSelect.value;
+        filterAccountSelect.innerHTML = '<option value="">All accounts</option>';
+        (data.accounts || []).forEach(acc => {
+          const opt = document.createElement('option');
+          opt.value = acc.id;
+          opt.textContent = acc.name;
+          if (acc.id === currentFilterAcc) opt.selected = true;
+          filterAccountSelect.appendChild(opt);
+        });
+      }
+
       cashList.innerHTML = '';
       debtList.innerHTML = '';
       receivableList.innerHTML = '';
@@ -1087,6 +1134,19 @@ export const overviewHtml = `<!DOCTYPE html>
     let currentHistoryPage = 1;
     let currentHistoryPageSize = 20;
 
+    function applyHistoryFilters() {
+      fetchHistory(1);
+    }
+
+    function resetHistoryFilters() {
+      const ids = ['historyFilterFrom', 'historyFilterTo', 'historyFilterAccount', 'historyFilterMinBaht', 'historyFilterMaxBaht', 'historyFilterQ'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      fetchHistory(1);
+    }
+
     async function fetchHistory(page = currentHistoryPage) {
       currentHistoryPage = page;
       const loading = document.getElementById('historyLoading');
@@ -1102,7 +1162,24 @@ export const overviewHtml = `<!DOCTYPE html>
       if (empty) empty.style.display = 'none';
 
       try {
-        const res = await fetch(\`/api/transactions?page=\${currentHistoryPage}&pageSize=\${currentHistoryPageSize}\`, {
+        const params = new URLSearchParams({
+          page: String(currentHistoryPage),
+          pageSize: String(currentHistoryPageSize)
+        });
+        const fFrom = document.getElementById('historyFilterFrom')?.value;
+        const fTo = document.getElementById('historyFilterTo')?.value;
+        const fAcc = document.getElementById('historyFilterAccount')?.value;
+        const fMin = document.getElementById('historyFilterMinBaht')?.value;
+        const fMax = document.getElementById('historyFilterMaxBaht')?.value;
+        const fQ = document.getElementById('historyFilterQ')?.value?.trim();
+        if (fFrom) params.set('fromDate', fFrom);
+        if (fTo) params.set('toDate', fTo);
+        if (fAcc) params.set('accountId', fAcc);
+        if (fMin !== undefined && fMin !== '') params.set('minAmountMinor', String(Math.round(parseFloat(fMin) * 100)));
+        if (fMax !== undefined && fMax !== '') params.set('maxAmountMinor', String(Math.round(parseFloat(fMax) * 100)));
+        if (fQ) params.set('q', fQ);
+
+        const res = await fetch(\`/api/transactions?\${params.toString()}\`, {
           credentials: 'include'
         });
         if (!res.ok) throw new Error('Failed to fetch transactions');
