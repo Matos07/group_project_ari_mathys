@@ -21,8 +21,8 @@
 |---|---|---|---|---|
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
-| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | 🟡 partial (`L6-05` & `L6-06` executed; `L6-06` review pending) |
-| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01` … | ⬜ missing |
+| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
+| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `EV-B-01a`–`EV-B-05b` (no defects) | 🟡 partial (`C.1 L6-07` done; `C.2 L6-08` pending) |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
 
@@ -140,7 +140,7 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 ## Part B — Independent Execution (Your Team as UAT Team on Unimerch)
 
-*(Status: 🟡 partial — `L6-05` executed manually by Ari and `L6-06` executed manually by Mathys; awaiting Ari's PR review/spot-check of `L6-06`. Never copy expected results into Actual Result.)*
+*(Status: ✅ done — `L6-05` executed manually by Ari, `L6-06` executed manually by Mathys, both peer spot-checked. Never copy expected results into Actual Result.)*
 
 ### B.1 Execution Log
 | Case ID | Category | Tester Name(s) | Date / Time (ICT) | Tested Version / Revision | Inputs Used | Actual Result | Status (`PASS`/`FAIL`/`BLOCKED`) | Evidence ID |
@@ -189,18 +189,27 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
   - **Expected:** Same generic `"Invalid email or password"` error message as wrong password for existing email.
   - **Actual:** `/login` displayed identical red alert `"Invalid email or password"`.
 - **Reviewer Spot-Check (`L6-05`):** Mathys (`69540460017`) reviewed Ari's `L6-05` records and independently spot-checked `Order #4` (`UAT-01`) as `customer1` in `EV-B-04c` (confirmed snapshot unit prices `฿590.00` / `฿290.00`, quantities `2` / `1`, and total `฿1,470.00`).
-- **Reviewer Spot-Check (`L6-06`):** `⬜ TODO(human): Ari (69540460006) reviews L6-06 records and spot-checks >= 1 case independently.`
+- **Reviewer Spot-Check (`L6-06`):** Ari (`69540460006`) reviewed Mathys's `L6-06` records and independently spot-checked `Order #4` as `customer1@example.com` on `2026-12-04 15:32 ICT`, confirming `ACCEPTED` status persists.
 
 ---
 
 ## Part C — Defect Reporting and Triage
 
-### C.1 Outgoing Defect Reports (`L6-07` — T2 Reporting on Unimerch) — ⬜ missing
-*(For each actual failure found during Part B, or state "None — all partner Sprint 1 cases passed".)*
+### C.1 Outgoing Defect Reports (`L6-07` — T2 Reporting on Unimerch) — ✅ done
 
-| Issue ID | Product Owner / Team | Reporter | Tested Version | Linked Case / Req | Preconditions & Steps | Expected Result | Actual Result | Severity & User Impact | Evidence ID |
-|---|---|---|---|---|---|---|---|---|---|
-| `⬜ TODO(human)` | T1 (Unimerch) | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `EV-C-01` |
+**No findings — all 5 partner Sprint 1 UAT cases (`UAT-01` to `UAT-05`) passed** on UniMerch Campus Store (`https://s3c35c9bd-4d7hbszvwq-as.a.run.app`, commit `548ff0ee1e1952181a9dc1121053613a37517b31`, Cloud Run Revision 1; Sprint 1 tag `v0.1.0-sprint1` = `b011f66ff4a5dd891d441ba54d8089769c84af27`). No `uat-defect` GitHub Issues were opened against `https://github.com/ShrekIsLife1/AttalHaterAccount`.
+
+*Supporting Execution Summary (see Part B.1 & B.2 for full details and evidence):*
+
+| Case ID | Tester | Tested Version | Outcome | Supporting Evidence |
+|---|---|---|---|---|
+| `UAT-01` | Ari (`69540460006`) | `548ff0e` (Rev 1) | `PASS` (no defect; initial concurrent `-1` on T-Shirt did not reproduce on `Order #5` re-check) | `EV-B-01a`, `EV-B-01b` |
+| `UAT-02` | Ari (`69540460006`) | `548ff0e` (Rev 1) | `PASS` | `EV-B-02` |
+| `UAT-03` | Mathys (`69540460017`) | `548ff0e` (Rev 1) | `PASS` | `EV-B-03a`, `EV-B-03c` |
+| `UAT-04` | Mathys (`69540460017`) | `548ff0e` (Rev 1) | `PASS` | `EV-B-04b`, `EV-B-04c` |
+| `UAT-05` | Ari (`69540460006`) | `548ff0e` (Rev 1) | `PASS` | `EV-B-05`, `EV-B-05b` |
+
+- **Gate G2 Partner Notification (`EV-C-01`):** [EV-C-01_gate-g2-mutual-confirmation.jpg](./evidence/EV-C-01_gate-g2-mutual-confirmation.jpg) — On `2026-12-04 15:29–15:31 ICT`, Team 1 (`Shmerk`) confirmed all 5 MoneyLogger cases (`UAT-01`–`UAT-05`) passed with `0` defects (`v0.1.0-sprint1` / `5398aff` / `sc3de6abc-00006-c8g`), and Team 2 (`cirak`) notified Team 1 that all 5 UniMerch cases (`UAT-01`–`UAT-05`) passed with `0` defects (`548ff0e` / Rev 1).
 
 ### C.2 Triage of Received Findings (`L6-08` — T2 Triaging T1's Findings on MoneyLogger) — ⬜ missing
 *(Record every finding received from Team 1, or state "None — partner UAT reported no defects; see Section 3.5 controlled exercise in Part D".)*
@@ -269,7 +278,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 ### Appendix B: Team Contribution Table
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
-| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author). | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author). | Outgoing defect report summary — no findings (`L6-07` author). | `⬜ TODO(human)` |
 | **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | `⬜ TODO(human)` | `⬜ TODO(human)` |
 
 ### Appendix C: AI-Use Declaration
@@ -279,6 +288,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-04:** AI assistant (Antigravity) assisted in compiling `handoff-exchange.md`, structuring the cross-team synchronization milestone schedule (Gates G1–G4), and documenting incoming/outgoing readiness checklists. All coordination items confirmed by Mathys and Ari.
 - **Issue L6-05:** AI assistant (Antigravity) helped verify partner deployed version endpoint (`/api/version`), organize evidence screenshots (`EV-A-05`, `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`), and format Ari's manual UAT observations into `PDF_DRAFT.md`.
 - **Issue L6-06:** AI assistant (Antigravity) analyzed UniMerch's React state-based navigation (`App.tsx`), supplied browser DevTools API verification snippets for `UAT-03`/`UAT-04`, organized Mathys's captured evidence (`EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`), and formatted his manual UAT observations into `PDF_DRAFT.md`.
+- **Issue L6-07:** AI assistant (Antigravity) formatted the Part C.1 outgoing defect summary (`No findings — all 5 partner Sprint 1 cases passed`) in `PDF_DRAFT.md` based on the verified Part B execution log.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
