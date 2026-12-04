@@ -19,12 +19,12 @@
 
 | Section | Description | Page Range | Evidence IDs | Status |
 |---|---|---|---|---|
-| **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
-| **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
-| **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
-| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `#73`–`#76` | ✅ done (`C.1 L6-07` & `C.2 L6-08` complete) |
-| **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01`–`EV-D-07`, `EV-D-02_74`, `EV-D-04_76` | ✅ done (`#73`–`#76` fixed, `v0.1.1-sprint1-fix` deployed, both apps `Accepted`) |
-| **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ✅ done (Contract excerpts, Contributions, AI use, Known limitations) |
+| **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | `1–2` | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
+| **Part A** | UAT Preparation and Handoff (Product Team) | `3–13` | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
+| **Part B** | Independent Execution (UAT Team on Partner's Release) | `14–20` | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
+| **Part C** | Defect Reporting and Triage (Outgoing & Received) | `21–22` | `EV-C-01`, `#73`–`#76` | ✅ done (`C.1 L6-07` & `C.2 L6-08` complete) |
+| **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | `23–27` | `EV-D-01`–`EV-D-07`, `EV-D-02_74`, `EV-D-04_76` | ✅ done (`#73`–`#76` fixed, `v0.1.1-sprint1-fix` deployed, both apps `Accepted`) |
+| **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | `28–30` | — | ✅ done (Contract excerpts, Contributions, AI use, Known limitations) |
 
 ---
 
