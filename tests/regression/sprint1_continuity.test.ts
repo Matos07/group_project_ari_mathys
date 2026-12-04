@@ -142,7 +142,7 @@ describe('Part A: Sprint 1 Continuity Verification (SRS 4.4 Worked Example)', ()
     expect(rForeign.status).toBe(404);
 
     // BR-16 admin blocked from financial endpoint (403)
-    const { cookie: adminCookie } = await loginAs('admin@example.test');
+    const { cookie: adminCookie } = await loginAs('demo.admin@example.test');
     const rAdmin = await request(app).get('/api/accounts').set('Cookie', adminCookie);
     expect(rAdmin.status).toBe(403);
   });
