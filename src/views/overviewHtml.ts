@@ -1464,20 +1464,15 @@ export const overviewHtml = `<!DOCTYPE html>
       const row = document.createElement('div');
       row.className = 'allocation-row';
 
-      const mainId = document.getElementById('receiptMainAccountSelect').value;
-      const receiptTargets = globalAccounts.filter(a => {
-        if (a.id === mainId) return false;
-        return a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
-      });
-      let optionsHtml = '<option value="">-- Select income, loan repayment, or transfer --</option>';
+      const receiptTargets = globalAccounts.filter(a => a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'LOAN_TAKEN');
+      let optionsHtml = '<option value="">-- Select income, loan repayment, or borrowing --</option>';
       receiptTargets.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
-        const label =
-          acc.type === 'INCOME'
-            ? acc.name
-            : acc.type === 'LOAN_GIVEN'
-              ? \`\${acc.name} (Loan Given - Repayment)\`
-              : \`\${acc.name} (Transfer)\`;
+        const label = acc.type === 'INCOME'
+          ? acc.name
+          : acc.type === 'LOAN_GIVEN'
+            ? \`\${acc.name} (Loan Given - Repayment)\`
+            : \`\${acc.name} (Borrowing / Loan Taken)\`;
         optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
