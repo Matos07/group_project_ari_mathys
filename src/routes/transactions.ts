@@ -782,22 +782,24 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
     const skip = (page - 1) * pageSize;
     const take = pageSize;
 
+    const historyInclude = {
+      mainAccount: true,
+      replacesTransaction: {
+        select: { id: true }
+      },
+      allocations: {
+        include: { targetAccount: true },
+        orderBy: { id: 'asc' as const }
+      }
+    };
+
     let totalCount: number;
     let transactions;
 
     if (qLower) {
       const candidates = await prisma.transaction.findMany({
         where,
-        include: {
-          mainAccount: true,
-          replacesTransaction: {
-            select: { id: true }
-          },
-          allocations: {
-            include: { targetAccount: true },
-            orderBy: { id: 'asc' }
-          }
-        },
+        include: historyInclude,
         orderBy: { createdAt: 'desc' }
       });
       const matched = candidates.filter(
@@ -812,17 +814,7 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
         prisma.transaction.count({ where }),
         prisma.transaction.findMany({
           where,
-          include: {
-            mainAccount: true,
-            allocations: {
-              include: {
-                targetAccount: true
-              },
-              orderBy: {
-                id: 'asc'
-              }
-            }
-          },
+          include: historyInclude,
           orderBy: {
             createdAt: 'desc'
           },
