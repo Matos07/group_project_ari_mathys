@@ -117,6 +117,7 @@ accountsRouter.get('/', async (req: Request, res: Response, next: NextFunction):
       totalMinor: t.totalMinor,
       transactionDate: t.transactionDate,
       description: t.description,
+      voidedAt: t.voidedAt,
       allocations: t.allocations.map((line) => ({
         id: line.id,
         targetAccountId: line.targetAccountId,
@@ -131,7 +132,7 @@ accountsRouter.get('/', async (req: Request, res: Response, next: NextFunction):
 
     const openingBalanceAccountIds = new Set(
       transactions
-        .filter((t) => t.kind === 'OPENING_BALANCE')
+        .filter((t) => !t.voidedAt && t.kind === 'OPENING_BALANCE')
         .map((t) => t.mainAccountId)
     );
 

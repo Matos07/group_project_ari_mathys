@@ -90,6 +90,7 @@ summaryRouter.get(
         totalMinor: t.totalMinor,
         transactionDate: t.transactionDate,
         description: t.description,
+        voidedAt: t.voidedAt,
         allocations: t.allocations.map((line) => ({
           id: line.id,
           targetAccountId: line.targetAccountId,

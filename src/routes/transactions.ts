@@ -102,6 +102,7 @@ async function executeAtomicTransaction(params: {
       totalMinor: t.totalMinor,
       transactionDate: t.transactionDate,
       description: t.description,
+      voidedAt: t.voidedAt,
       allocations: t.allocations.map((line) => ({
         targetAccountId: line.targetAccountId,
         targetAccountType: line.targetAccount.type as AccountType,
@@ -276,7 +277,8 @@ transactionsRouter.post(
         where: {
           userId,
           mainAccountId: account.id,
-          kind: 'OPENING_BALANCE'
+          kind: 'OPENING_BALANCE',
+          voidedAt: null
         }
       });
 
@@ -692,6 +694,9 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
         where: { userId },
         include: {
           mainAccount: true,
+          replacesTransaction: {
+            select: { id: true }
+          },
           allocations: {
             include: {
               targetAccount: true
@@ -722,6 +727,9 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
         transactionDate: t.transactionDate,
         description: t.description,
         createdAt: t.createdAt.toISOString(),
+        voidedAt: t.voidedAt ? t.voidedAt.toISOString() : null,
+        replacedById: t.replacedById ?? null,
+        replacesId: t.replacesTransaction?.id ?? null,
         allocations: t.allocations.map((line) => ({
           id: line.id,
           targetAccountId: line.targetAccountId,
@@ -758,6 +766,9 @@ transactionsRouter.get('/:id', async (req: Request, res: Response, next: NextFun
       where: { id, userId },
       include: {
         mainAccount: true,
+        replacesTransaction: {
+          select: { id: true }
+        },
         allocations: {
           include: {
             targetAccount: true
@@ -790,6 +801,9 @@ transactionsRouter.get('/:id', async (req: Request, res: Response, next: NextFun
         transactionDate: transaction.transactionDate,
         description: transaction.description,
         createdAt: transaction.createdAt.toISOString(),
+        voidedAt: transaction.voidedAt ? transaction.voidedAt.toISOString() : null,
+        replacedById: transaction.replacedById ?? null,
+        replacesId: transaction.replacesTransaction?.id ?? null,
         allocations: transaction.allocations.map((line) => ({
           id: line.id,
           targetAccountId: line.targetAccountId,
@@ -805,3 +819,260 @@ transactionsRouter.get('/:id', async (req: Request, res: Response, next: NextFun
     next(error);
   }
 });
+
+/**
+ * POST /api/transactions/:id/correct
+ * Atomically voids an existing transaction and creates a linked replacement transaction.
+ * Implements F-12, FR-20, BR-06, BR-07, BR-08, BR-10, BR-19, NFR-03, NFR-13.
+ */
+transactionsRouter.post(
+  '/:id/correct',
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.user!.id;
+      const { id } = req.params;
+      const body = req.body ?? {};
+
+      // 1. Fetch original transaction for ownership & kind check (BR-10)
+      const existing = await prisma.transaction.findUnique({
+        where: { id },
+        include: { allocations: true }
+      });
+
+      if (!existing || existing.userId !== userId) {
+        res.status(404).json({
+          error: { code: 'TRANSACTION_NOT_FOUND', message: 'Transaction not found' }
+        });
+        return;
+      }
+
+      if (existing.voidedAt) {
+        res.status(409).json({
+          error: { code: 'TRANSACTION_ALREADY_VOIDED', message: 'Transaction has already been voided' }
+        });
+        return;
+      }
+
+      const kind = existing.kind as TransactionKind;
+      const mainAccountId: string = body.mainAccountId ?? existing.mainAccountId;
+      const totalMinor = kind === 'OPENING_BALANCE' ? (body.amountMinor ?? body.totalMinor) : body.totalMinor;
+      const rawDate = kind === 'OPENING_BALANCE' ? (body.date ?? body.transactionDate) : body.transactionDate;
+      const description = body.description !== undefined && body.description !== null ? String(body.description).trim() : '';
+
+      if (!mainAccountId || typeof mainAccountId !== 'string') {
+        res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'mainAccountId is required' } });
+        return;
+      }
+
+      if (
+        totalMinor === undefined ||
+        typeof totalMinor !== 'number' ||
+        !Number.isInteger(totalMinor) ||
+        totalMinor <= 0
+      ) {
+        res.status(400).json({
+          error: { code: 'INVALID_AMOUNT', message: 'totalMinor must be a positive integer in minor units (satang)' }
+        });
+        return;
+      }
+
+      if (totalMinor > MAX_TRANSACTION_AMOUNT_MINOR) {
+        res.status(400).json({
+          error: {
+            code: 'AMOUNT_EXCEEDS_MAX',
+            message: `totalMinor cannot exceed ${MAX_TRANSACTION_AMOUNT_MINOR} minor units (10,000,000.00 THB)`
+          }
+        });
+        return;
+      }
+
+      if (!rawDate || typeof rawDate !== 'string') {
+        res.status(400).json({
+          error: { code: 'INVALID_INPUT', message: 'transactionDate is required in YYYY-MM-DD format' }
+        });
+        return;
+      }
+
+      const dateStr = String(rawDate).trim();
+      if (!isValidCalendarDate(dateStr)) {
+        res.status(400).json({
+          error: { code: 'INVALID_DATE', message: 'transactionDate must be a valid date in YYYY-MM-DD format' }
+        });
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      if (dateStr > today) {
+        res.status(422).json({
+          error: { code: 'FUTURE_DATE_DISALLOWED', message: 'Transaction date cannot be in the future' }
+        });
+        return;
+      }
+
+      let allocations: Array<{ targetAccountId: string; amountMinor: number; memo?: unknown }> = [];
+      if (kind !== 'OPENING_BALANCE') {
+        if (!hasValidAllocationEntries(body.allocations)) {
+          res.status(400).json({
+            error: {
+              code: 'INVALID_INPUT',
+              message: 'allocations must be a non-empty array of objects with a valid targetAccountId'
+            }
+          });
+          return;
+        }
+        allocations = body.allocations as Array<{ targetAccountId: string; amountMinor: number; memo?: unknown }>;
+      }
+
+      // 2. Verify main and target accounts belong to user and are active (BR-10, BR-11)
+      const mainAccount = await prisma.account.findUnique({ where: { id: mainAccountId } });
+      if (!mainAccount || mainAccount.userId !== userId) {
+        res.status(404).json({ error: { code: 'ACCOUNT_NOT_FOUND', message: 'Main account not found' } });
+        return;
+      }
+      if (!mainAccount.isActive) {
+        res.status(422).json({
+          error: { code: 'ACCOUNT_ARCHIVED', message: 'Archived account cannot be used in new transactions' }
+        });
+        return;
+      }
+
+      const targetIds = allocations.map((a) => a.targetAccountId);
+      const targetAccounts = targetIds.length
+        ? await prisma.account.findMany({ where: { id: { in: targetIds } } })
+        : [];
+      const targetAccountMap = new Map(targetAccounts.map((a) => [a.id, a]));
+
+      for (const line of allocations) {
+        const target = targetAccountMap.get(line.targetAccountId);
+        if (!target || target.userId !== userId) {
+          res.status(404).json({ error: { code: 'ACCOUNT_NOT_FOUND', message: 'Target account not found' } });
+          return;
+        }
+        if (!target.isActive) {
+          res.status(422).json({
+            error: { code: 'ACCOUNT_ARCHIVED', message: 'Archived account cannot be used in new transactions' }
+          });
+          return;
+        }
+      }
+
+      // 3. Atomic lock, balance re-derivation excluding original, validation, void + create (NFR-03, NFR-13)
+      const lockedAccountIds = Array.from(
+        new Set([existing.mainAccountId, mainAccountId, ...targetIds])
+      ).sort();
+
+      const replacement = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Transaction" WHERE id = ${id} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM "Account" WHERE id IN (${Prisma.join(lockedAccountIds)}) ORDER BY id FOR UPDATE`;
+
+        const freshOrig = await tx.transaction.findUnique({ where: { id } });
+        if (!freshOrig || freshOrig.userId !== userId) {
+          throw new AppError(404, 'TRANSACTION_NOT_FOUND', 'Transaction not found');
+        }
+        if (freshOrig.voidedAt) {
+          throw new AppError(409, 'TRANSACTION_ALREADY_VOIDED', 'Transaction has already been voided');
+        }
+
+        const userAccounts = await tx.account.findMany({ where: { userId } });
+        const existingTransactions = await tx.transaction.findMany({
+          where: { userId, voidedAt: null, id: { not: id } },
+          include: { allocations: { include: { targetAccount: true } }, mainAccount: true },
+          orderBy: { createdAt: 'asc' }
+        });
+
+        const accountStates: AccountState[] = userAccounts.map((a) => ({
+          id: a.id,
+          type: a.type as AccountType
+        }));
+
+        const recordedTxs: RecordedTransaction[] = existingTransactions.map((t) => ({
+          id: t.id,
+          kind: t.kind as TransactionKind,
+          mainAccountId: t.mainAccountId,
+          mainAccountType: t.mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
+          totalMinor: t.totalMinor,
+          transactionDate: t.transactionDate,
+          description: t.description,
+          voidedAt: t.voidedAt,
+          allocations: t.allocations.map((line) => ({
+            targetAccountId: line.targetAccountId,
+            targetAccountType: line.targetAccount.type as AccountType,
+            amountMinor: line.amountMinor,
+            memo: line.memo
+          }))
+        }));
+
+        const currentBalances = deriveBalances(accountStates, recordedTxs);
+
+        const validationResult = validateTransaction({
+          kind,
+          mainAccountId,
+          mainAccountType: mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
+          totalMinor,
+          allocations: allocations.map((a) => ({
+            targetAccountId: a.targetAccountId,
+            targetAccountType: targetAccountMap.get(a.targetAccountId)!.type as AccountType,
+            amountMinor: a.amountMinor,
+            memo: a.memo !== undefined && a.memo !== null ? String(a.memo) : undefined
+          })),
+          currentAccountBalances: currentBalances
+        });
+
+        if (!validationResult.valid) {
+          throw new AppError(422, validationResult.errorCode!, validationResult.errorMessage!);
+        }
+
+        const created = await tx.transaction.create({
+          data: {
+            userId,
+            kind,
+            mainAccountId,
+            totalMinor,
+            transactionDate: dateStr,
+            description,
+            allocations: allocations.length
+              ? {
+                  create: allocations.map((a) => ({
+                    targetAccountId: a.targetAccountId,
+                    amountMinor: a.amountMinor,
+                    memo: a.memo !== undefined && a.memo !== null ? String(a.memo).trim() : ''
+                  }))
+                }
+              : undefined
+          },
+          include: { allocations: true }
+        });
+
+        await tx.transaction.update({
+          where: { id },
+          data: {
+            voidedAt: new Date(),
+            replacedById: created.id
+          }
+        });
+
+        return created;
+      });
+
+      res.status(201).json({
+        voidedTransactionId: id,
+        replacementTransaction: {
+          id: replacement.id,
+          kind: replacement.kind,
+          totalMinor: replacement.totalMinor,
+          transactionDate: replacement.transactionDate,
+          description: replacement.description,
+          replacesId: id,
+          allocations: replacement.allocations.map((line) => ({
+            id: line.id,
+            targetAccountId: line.targetAccountId,
+            amountMinor: line.amountMinor,
+            memo: line.memo
+          }))
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
