@@ -11,6 +11,7 @@ import {
   TransactionKind
 } from '../domain/ledger/index.js';
 import { formatSatang } from '../utils/currency.js';
+import { isValidCalendarDate } from '../utils/dateValidation.js';
 
 export const transactionsRouter = Router();
 
@@ -69,8 +70,7 @@ transactionsRouter.post(
       let transactionDate: string;
       if (date !== undefined && date !== null && String(date).trim() !== '') {
         const dateStr = String(date).trim();
-        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-        if (!dateRegex.test(dateStr) || isNaN(Date.parse(dateStr))) {
+        if (!isValidCalendarDate(dateStr)) {
           res.status(400).json({
             error: {
               code: 'INVALID_DATE',
@@ -217,9 +217,8 @@ transactionsRouter.post(
         return;
       }
 
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       const dateStr = String(transactionDate).trim();
-      if (!dateRegex.test(dateStr) || isNaN(Date.parse(dateStr))) {
+      if (!isValidCalendarDate(dateStr)) {
         res.status(400).json({
           error: { code: 'INVALID_DATE', message: 'transactionDate must be a valid date in YYYY-MM-DD format' }
         });
@@ -455,9 +454,8 @@ transactionsRouter.post(
         return;
       }
 
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       const dateStr = String(transactionDate).trim();
-      if (!dateRegex.test(dateStr) || isNaN(Date.parse(dateStr))) {
+      if (!isValidCalendarDate(dateStr)) {
         res.status(400).json({
           error: { code: 'INVALID_DATE', message: 'transactionDate must be a valid date in YYYY-MM-DD format' }
         });
