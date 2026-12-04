@@ -130,6 +130,16 @@ transactionsRouter.post(
         return;
       }
 
+      if (!account.isActive) {
+        res.status(422).json({
+          error: {
+            code: 'ACCOUNT_ARCHIVED',
+            message: 'Archived account cannot be used in new transactions'
+          }
+        });
+        return;
+      }
+
       // 3. Target account type validation (BR-12, AC-F04-02)
       // Opening balances can only apply to CASH, LOAN_TAKEN, or LOAN_GIVEN
       const allowedTypes = ['CASH', 'LOAN_TAKEN', 'LOAN_GIVEN'];
@@ -285,7 +295,7 @@ transactionsRouter.post(
 
       if (!mainAccount.isActive) {
         res.status(422).json({
-          error: { code: 'ACCOUNT_NOT_FOUND', message: 'Main account is not active' }
+          error: { code: 'ACCOUNT_ARCHIVED', message: 'Archived account cannot be used in new transactions' }
         });
         return;
       }
@@ -322,7 +332,7 @@ transactionsRouter.post(
 
         if (!target.isActive) {
           res.status(422).json({
-            error: { code: 'ACCOUNT_NOT_FOUND', message: 'Target account is not active' }
+            error: { code: 'ACCOUNT_ARCHIVED', message: 'Archived account cannot be used in new transactions' }
           });
           return;
         }
@@ -525,7 +535,7 @@ transactionsRouter.post(
 
       if (!mainAccount.isActive) {
         res.status(422).json({
-          error: { code: 'ACCOUNT_NOT_FOUND', message: 'Main account is not active' }
+          error: { code: 'ACCOUNT_ARCHIVED', message: 'Archived account cannot be used in new transactions' }
         });
         return;
       }
@@ -563,7 +573,7 @@ transactionsRouter.post(
 
         if (!target.isActive) {
           res.status(422).json({
-            error: { code: 'ACCOUNT_NOT_FOUND', message: 'Target account is not active' }
+            error: { code: 'ACCOUNT_ARCHIVED', message: 'Archived account cannot be used in new transactions' }
           });
           return;
         }

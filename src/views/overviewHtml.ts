@@ -403,6 +403,7 @@ export const overviewHtml = `<!DOCTYPE html>
         <p class="subtitle">Live Derived Balances & Financial Position</p>
       </div>
       <div class="header-actions">
+        <button id="createAccountBtn" class="btn-secondary" onclick="openCreateAccountModal()" style="display: none;">+ New Account</button>
         <button id="makePaymentBtn" class="btn-primary" onclick="openPaymentModal()" style="display: none;">+ Record Payment</button>
         <button id="receiveMoneyBtn" class="btn-primary" onclick="openReceiveMoneyModal()" style="display: none;">+ Receive Money</button>
         <button id="openModalBtn" class="btn-primary" onclick="openOpeningBalanceModal()" style="display: none;">+ Record Opening Balance</button>
@@ -473,6 +474,10 @@ export const overviewHtml = `<!DOCTYPE html>
       <!-- Receivable Accounts -->
       <h2 class="section-title">Loans Given (Owed to You)</h2>
       <div id="receivableList" class="accounts-list"></div>
+
+      <!-- Income & Expense Categories (F-08) -->
+      <h2 class="section-title">Income &amp; Expense Categories</h2>
+      <div id="categoriesList" class="accounts-list"></div>
 
       <!-- Period Summary Widget (F-07, FR-22, BR-05) -->
       <div class="summary-section" style="margin-top: 2rem;">
@@ -561,6 +566,66 @@ export const overviewHtml = `<!DOCTYPE html>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Create Account Modal (F-08) -->
+  <div id="createAccountModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>New Account</h3>
+        <button class="modal-close" onclick="closeCreateAccountModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="createAccountAlert" class="alert-box alert-error" style="display: none;"></div>
+      <form id="createAccountForm" onsubmit="handleCreateAccountSubmit(event)">
+        <div class="form-group">
+          <label for="createAccountType">Account Type</label>
+          <select id="createAccountType" required onchange="updateCreateAccountSubtypes()">
+            <option value="CASH">Cash / Bank</option>
+            <option value="LOAN_TAKEN">Loan Taken / Credit Card</option>
+            <option value="LOAN_GIVEN">Loan Given (Receivable)</option>
+            <option value="INCOME">Income Category</option>
+            <option value="EXPENSE">Expense Category</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="createAccountSubtype">Subtype</label>
+          <select id="createAccountSubtype" required>
+            <option value="BANK">BANK</option>
+            <option value="WALLET">WALLET</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="createAccountName">Account Name</label>
+          <input type="text" id="createAccountName" maxlength="80" placeholder="e.g. Emergency Savings" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeCreateAccountModal()">Cancel</button>
+          <button type="submit" id="btnSubmitCreateAccount" class="btn-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rename Account Modal (F-08) -->
+  <div id="renameAccountModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Rename Account</h3>
+        <button class="modal-close" onclick="closeRenameAccountModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="renameAccountAlert" class="alert-box alert-error" style="display: none;"></div>
+      <form id="renameAccountForm" onsubmit="handleRenameAccountSubmit(event)">
+        <input type="hidden" id="renameAccountId" />
+        <div class="form-group">
+          <label for="renameAccountName">New Account Name</label>
+          <input type="text" id="renameAccountName" maxlength="80" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeRenameAccountModal()">Cancel</button>
+          <button type="submit" id="btnSubmitRenameAccount" class="btn-primary">Save Name</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -774,6 +839,7 @@ export const overviewHtml = `<!DOCTYPE html>
           if (user.role === 'ADMINISTRATOR') {
             return user;
           }
+          document.getElementById('createAccountBtn').style.display = 'inline-flex';
           document.getElementById('openModalBtn').style.display = 'inline-flex';
           document.getElementById('receiveMoneyBtn').style.display = 'inline-flex';
           document.getElementById('makePaymentBtn').style.display = 'inline-flex';
@@ -833,6 +899,7 @@ export const overviewHtml = `<!DOCTYPE html>
       } catch (e) {}
       document.getElementById('userInfo').style.display = 'none';
       document.getElementById('btnLogout').style.display = 'none';
+      document.getElementById('createAccountBtn').style.display = 'none';
       document.getElementById('openModalBtn').style.display = 'none';
       document.getElementById('receiveMoneyBtn').style.display = 'none';
       document.getElementById('makePaymentBtn').style.display = 'none';
@@ -901,10 +968,12 @@ export const overviewHtml = `<!DOCTYPE html>
       const cashList = document.getElementById('cashList');
       const debtList = document.getElementById('debtList');
       const receivableList = document.getElementById('receivableList');
+      const categoriesList = document.getElementById('categoriesList');
 
       cashList.innerHTML = '';
       debtList.innerHTML = '';
       receivableList.innerHTML = '';
+      if (categoriesList) categoriesList.innerHTML = '';
 
       data.accounts.forEach(acc => {
         const item = document.createElement('div');
@@ -919,17 +988,24 @@ export const overviewHtml = `<!DOCTYPE html>
             actionHtml = \`<button class="btn-sm" onclick="openOpeningBalanceModal('\${acc.id}')">+ Opening Balance</button>\`;
           }
         }
+        const manageHtml = \`<button class="btn-sm btn-outline-secondary" onclick="openRenameAccountModal('\${acc.id}')">Rename</button> <button class="btn-sm btn-outline-secondary" onclick="archiveAccount('\${acc.id}')">Archive</button>\`;
+
+        const balanceHtml = isEligible ? \`<div class="account-balance">\${acc.balanceFormatted}</div>\` : '';
 
         item.innerHTML = \`
           <div class="account-info">
-            <div class="account-name">\${acc.name}</div>
+            <div class="account-name"></div>
             <div class="account-sub">\${acc.subtype !== 'NONE' ? acc.subtype : acc.type}</div>
           </div>
           <div class="account-right">
-            <div class="account-balance">\${acc.balanceFormatted}</div>
-            \${actionHtml}
+            \${balanceHtml}
+            <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+              \${actionHtml}
+              \${manageHtml}
+            </div>
           </div>
         \`;
+        item.querySelector('.account-name').textContent = acc.name;
 
         if (acc.type === 'CASH') {
           cashList.appendChild(item);
@@ -937,6 +1013,8 @@ export const overviewHtml = `<!DOCTYPE html>
           debtList.appendChild(item);
         } else if (acc.type === 'LOAN_GIVEN') {
           receivableList.appendChild(item);
+        } else if (categoriesList) {
+          categoriesList.appendChild(item);
         }
       });
     }
@@ -1854,6 +1932,125 @@ export const overviewHtml = `<!DOCTYPE html>
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Record Payment';
+      }
+    }
+
+    /* Account Management Modals & Handlers (F-08) */
+    const SUBTYPES_BY_TYPE = {
+      CASH: ['BANK', 'WALLET'],
+      LOAN_TAKEN: ['CREDIT_CARD', 'OTHER_LOAN'],
+      LOAN_GIVEN: ['NONE'],
+      INCOME: ['NONE'],
+      EXPENSE: ['NONE']
+    };
+
+    function updateCreateAccountSubtypes() {
+      const type = document.getElementById('createAccountType').value;
+      const subSelect = document.getElementById('createAccountSubtype');
+      const opts = SUBTYPES_BY_TYPE[type] || ['NONE'];
+      subSelect.innerHTML = opts.map(s => '<option value="' + s + '">' + s + '</option>').join('');
+    }
+
+    function openCreateAccountModal() {
+      document.getElementById('createAccountAlert').style.display = 'none';
+      document.getElementById('createAccountName').value = '';
+      document.getElementById('createAccountType').value = 'CASH';
+      updateCreateAccountSubtypes();
+      document.getElementById('createAccountModal').style.display = 'flex';
+    }
+
+    function closeCreateAccountModal() {
+      document.getElementById('createAccountModal').style.display = 'none';
+    }
+
+    async function handleCreateAccountSubmit(event) {
+      event.preventDefault();
+      const alertBox = document.getElementById('createAccountAlert');
+      const submitBtn = document.getElementById('btnSubmitCreateAccount');
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/accounts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            type: document.getElementById('createAccountType').value,
+            subtype: document.getElementById('createAccountSubtype').value,
+            name: document.getElementById('createAccountName').value
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Failed to create account');
+        }
+        closeCreateAccountModal();
+        await fetchAccounts();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    function openRenameAccountModal(accountId) {
+      const acc = globalAccounts.find(a => a.id === accountId);
+      if (!acc) return;
+      document.getElementById('renameAccountAlert').style.display = 'none';
+      document.getElementById('renameAccountId').value = acc.id;
+      document.getElementById('renameAccountName').value = acc.name;
+      document.getElementById('renameAccountModal').style.display = 'flex';
+    }
+
+    function closeRenameAccountModal() {
+      document.getElementById('renameAccountModal').style.display = 'none';
+    }
+
+    async function handleRenameAccountSubmit(event) {
+      event.preventDefault();
+      const alertBox = document.getElementById('renameAccountAlert');
+      const submitBtn = document.getElementById('btnSubmitRenameAccount');
+      const id = document.getElementById('renameAccountId').value;
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/accounts/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ name: document.getElementById('renameAccountName').value })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Failed to rename account');
+        }
+        closeRenameAccountModal();
+        await fetchAccounts();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    async function archiveAccount(accountId) {
+      const acc = globalAccounts.find(a => a.id === accountId);
+      if (!acc) return;
+      if (!confirm('Archive account "' + acc.name + '"? Historical transactions remain intact, but no new transactions can use it.')) {
+        return;
+      }
+      const res = await fetch('/api/accounts/' + encodeURIComponent(accountId), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ isActive: false })
+      });
+      if (res.ok) {
+        await fetchAccounts();
       }
     }
 
