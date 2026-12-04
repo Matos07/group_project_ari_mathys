@@ -2,9 +2,9 @@
 ## Personal Money and Expense Logging System
 
 **Course:** CPE 334 Software Engineering | Semester 1/2026  
-**Document Version:** v1.0 (Sprint 1 Baseline) — 2026-10-23  
-**Status:** Approved for Sprint 1 Implementation  
-**Traceability:** Implements baseline requirements in `docs/srs.md` and aligns with `docs/decisions.md` (D-01 to D-25).
+**Document Version:** v2.0 (Sprint 2 Baseline) — 2026-12-04  
+**Status:** Updated for Sprint 2 (`F-08`–`F-12`, `NFR-13`) and Sprint 3 progress (`F-14`)  
+**Traceability:** Implements baseline requirements in `docs/srs.md` and aligns with `docs/decisions.md` (D-01 to D-27).
 
 ---
 
@@ -14,7 +14,7 @@
 The system is structured as a **Modular Monolith** containing three logical tiers:
 1. **Presentation Layer (Client):** Single Page Application built with React and TypeScript, communicating over JSON HTTP with credentials (cookies).
 2. **Application / API Layer (Server):** Node.js and Express with TypeScript, using layered routing, schema validation, session middleware, and an isolated **Ledger Domain Engine**.
-3. **Persistence Layer (Database):** Relational database managed through Prisma ORM (SQLite for local deterministic testing and development; schema designed strictly portable for PostgreSQL deployment on Google Cloud Platform in Lab 5 per D-02).
+3. **Persistence Layer (Database):** PostgreSQL 16 relational database managed through Prisma ORM (migrated in Lab 5 per D-26), using `prisma.$transaction` with deterministic `SELECT ... FOR UPDATE` row-level locks on `Account` rows for concurrent overdraft prevention (`NFR-13`).
 
 ```mermaid
 graph TD
@@ -112,11 +112,13 @@ erDiagram
         string id PK "cuid"
         string userId FK
         string kind "OPENING_BALANCE | RECEIPT | PAYMENT"
-        string mainAccountId FK "nullable for opening balance on non-cash?"
+        string mainAccountId FK
         int totalMinor "positive integer satang"
         string transactionDate "YYYY-MM-DD in Asia/Bangkok"
         string description
         datetime createdAt
+        datetime voidedAt "nullable (F-12)"
+        string replacedById FK "nullable unique self-ref (F-12)"
     }
 
     AllocationLine {
