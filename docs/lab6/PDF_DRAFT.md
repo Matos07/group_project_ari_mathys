@@ -22,7 +22,7 @@
 | **Front Page & Version Table** | Identities, scope, baseline tag/commit, URL, version traceability | — | `EV-A-01`, `EV-A-02`, `EV-A-03` | ✅ done |
 | **Part A** | UAT Preparation and Handoff (Product Team) | — | `EV-A-01`–`EV-A-03`, `UAT-01`–`UAT-05`, `EV-A-04`, `EV-A-05` | 🟡 partial (A.1, A.2, A.4 done; A.3 verification pending) |
 | **Part B** | Independent Execution (UAT Team on Partner's Release) | — | `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`, `EV-B-05`, `EV-B-05b` | ✅ done (`L6-05` & `L6-06` executed & spot-checked) |
-| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `EV-B-01a`–`EV-B-05b` (no defects) | 🟡 partial (`C.1 L6-07` done; `C.2 L6-08` pending) |
+| **Part C** | Defect Reporting and Triage (Outgoing & Received) | — | `EV-C-01`, `#73`–`#76` | ✅ done (`C.1 L6-07` & `C.2 L6-08` complete) |
 | **Part D** | Resolution, RED/GREEN Regression, Redeploy & Retest | — | `EV-D-01` … | ⬜ missing |
 | **Appendices** | Contract Excerpts, Contributions, AI Use, Limitations, Acceptance Record | — | — | ⬜ missing |
 
@@ -35,7 +35,7 @@
 | Stage | Branch / Tag | Commit SHA | Deployed Cloud Run Revision | Notes |
 |---|---|---|---|---|
 | **Sprint 1 Baseline (L6-01)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Lab 5 deployed release of Sprint 1 (`50e01c3` + Cloud SQL/Cloud Run deployment fixes; Deploy demo run `45563442164`; Sprint 1 scope `F-01`–`F-07`, `SR-01`, `SR-02` unchanged) |
-| **Defective Commit (if any)** | `—` | `—` | `—` | Filled during L6-08/L6-09 if defects are accepted |
+| **Defective Commit (if any)** | `main` / `v0.1.0-sprint1` | `5398affee8fdbd47302f97ea2fbed41198aaf1dd` | `sc3de6abc-00006-c8g` | Baseline release where `#73`–`#76` (`UAT-DEF-01`–`04`) were reproduced |
 | **RED Test Commit** | `—` | `—` | `—` | Filled during L6-09 |
 | **GREEN Fix + Regression** | `—` | `—` | `—` | Filled during L6-10 |
 | **Corrected Release** | `—` | `—` | `—` | Filled during L6-11 |
@@ -211,12 +211,19 @@ Full coordination protocol and log are maintained in [`docs/lab6/handoff-exchang
 
 - **Gate G2 Partner Notification (`EV-C-01`):** [EV-C-01_gate-g2-mutual-confirmation.jpg](./evidence/EV-C-01_gate-g2-mutual-confirmation.jpg) — On `2026-12-04 15:29–15:31 ICT`, Team 1 (`Shmerk`) confirmed all 5 MoneyLogger cases (`UAT-01`–`UAT-05`) passed with `0` defects (`v0.1.0-sprint1` / `5398aff` / `sc3de6abc-00006-c8g`), and Team 2 (`cirak`) notified Team 1 that all 5 UniMerch cases (`UAT-01`–`UAT-05`) passed with `0` defects (`548ff0e` / Rev 1).
 
-### C.2 Triage of Received Findings (`L6-08` — T2 Triaging T1's Findings on MoneyLogger) — ⬜ missing
-*(Record every finding received from Team 1, or state "None — partner UAT reported no defects; see Section 3.5 controlled exercise in Part D".)*
+### C.2 Triage of Received Findings (`L6-08` — T2 Triaging T1's Findings on MoneyLogger) — ✅ done
 
-| Issue ID | Reporter (UAT Team) | Linked Case / Req | Classification (`Accepted Defect` / `Duplicate` / `Not-Defect` / `Enhancement`) | Severity | Reason Tied to Sprint 1 Contract | Owner | Fix Status & Disposition |
+On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 UAT cases (`UAT-01`–`UAT-05`) passed** and filed **4 exploratory Minor defect reports** (`#73`–`#76`) against MoneyLogger (`v0.1.0-sprint1` / `5398aff` / `sc3de6abc-00006-c8g`). All 4 were reproduced against the specification/source and **accepted** for RED → GREEN → redeploy resolution (so `L6-14` controlled exercise is not needed).
+
+| Issue ID | Reporter (UAT Team) | Linked Case / Req | Classification | Severity | Reason Tied to Sprint 1 Contract | Owner | Fix Status & Disposition |
 |---|---|---|---|---|---|---|---|
-| `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **`#73` (`UAT-DEF-01`)** | Baptiste Carré (`69540460014`) & Clément Delrieu (`69540460016`) | `BR-09`, `F-04`–`F-07`, Exploratory `UAT-02` | `Accepted Defect` | `Minor` | `F-05`/`F-06`/`F-07` require valid calendar dates (`YYYY-MM-DD`). `Date.parse("2026-02-30")` overflows to `2026-03-02` instead of returning `400 INVALID_DATE`. | Ari | Accepted — fixing via `L6-09` / `L6-10` (`fix/73-valid-calendar-date`) |
+| **`#74` (`UAT-DEF-02`)** | Baptiste Carré (`69540460014`) & Clément Delrieu (`69540460016`) | `F-05`, `F-06`, `D-15`, `NFR-08` | `Accepted Defect` | `Minor` | `D-15` requires `400 Bad Request` on malformed input; `allocations: [null]` dereferences `a.targetAccountId` and throws unhandled `500 INTERNAL_SERVER_ERROR`. | Mathys | Accepted — fixing via `L6-09` / `L6-10` (`fix/74-null-allocation-400`) |
+| **`#75` (`UAT-DEF-03`)** | Baptiste Carré (`69540460014`) & Clément Delrieu (`69540460016`) | `NFR-10`, `F-07` (`FR-22`) | `Accepted Defect` | `Minor` | `NFR-10` requires validation and visible error states on all Sprint 1 screens; `fetchSummary()` in `overviewHtml.ts` executes `if (!res.ok) return;` and hides `400 INVALID_DATE_RANGE`. | Ari | Accepted — fixing via `L6-09` / `L6-10` (`fix/75-summary-date-range-error`) |
+| **`#76` (`UAT-DEF-04`)** | Baptiste Carré (`69540460014`) & Clément Delrieu (`69540460016`) | `BR-09`, `F-04` | `Accepted Defect` | `Minor` | `BR-09` forbids future transaction dates; `/api/transactions/opening-balance` and `openOpeningBalanceModal()` omit the `date > today` / `max = today` validation. | Mathys | Accepted — fixing via `L6-09` / `L6-10` (`fix/76-opening-balance-future-date`) |
+
+- **Minor-Limitation Candidates:** None — Team 2 elected to fix all 4 Minor defects via `L6-09`–`L6-11` for Team 1 retest (`L6-12`).
+- **Reviewer Check (`L6-08`):** `⬜ TODO(human): Mathys (69540460017) verifies no failing requirement was dismissed as an enhancement.`
 
 ---
 
@@ -278,7 +285,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 ### Appendix B: Team Contribution Table
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
-| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author). | Outgoing defect report summary — no findings (`L6-07` author). | `⬜ TODO(human)` |
+| **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author); `Order #4` spot-check (`L6-06` review). | Outgoing defect report summary (`L6-07` author); Received findings triage (`L6-08` author). | `⬜ TODO(human)` |
 | **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | `⬜ TODO(human)` | `⬜ TODO(human)` |
 
 ### Appendix C: AI-Use Declaration
@@ -289,6 +296,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-05:** AI assistant (Antigravity) helped verify partner deployed version endpoint (`/api/version`), organize evidence screenshots (`EV-A-05`, `EV-B-01a`, `EV-B-01b`, `EV-B-02`, `EV-B-05`), and format Ari's manual UAT observations into `PDF_DRAFT.md`.
 - **Issue L6-06:** AI assistant (Antigravity) analyzed UniMerch's React state-based navigation (`App.tsx`), supplied browser DevTools API verification snippets for `UAT-03`/`UAT-04`, organized Mathys's captured evidence (`EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`), and formatted his manual UAT observations into `PDF_DRAFT.md`.
 - **Issue L6-07:** AI assistant (Antigravity) formatted the Part C.1 outgoing defect summary (`No findings — all 5 partner Sprint 1 cases passed`) in `PDF_DRAFT.md` based on the verified Part B execution log.
+- **Issue L6-08:** AI assistant (Antigravity) helped review Team 1's 4 received defect issues (`#73`–`#76`), verify their Sprint 1 contract references (`BR-09`, `D-15`, `NFR-10`, `F-04`–`F-07`), and structure the Part C.2 triage table in `PDF_DRAFT.md`.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`
