@@ -696,5 +696,55 @@ describe('SR-01 Ledger Domain Engine', () => {
         netMinor: 60000
       });
     });
+
+    it('TEST-SR01-S2-01: Voided transactions are excluded from deriveBalances and calculateIncomeExpenseSummary', () => {
+      const accounts: AccountState[] = [
+        { id: 'bank-1', type: 'CASH' },
+        { id: 'inc-1', type: 'INCOME' },
+        { id: 'exp-1', type: 'EXPENSE' }
+      ];
+      const transactions: RecordedTransaction[] = [
+        {
+          id: 'tx-open',
+          kind: 'OPENING_BALANCE',
+          mainAccountId: 'bank-1',
+          mainAccountType: 'CASH',
+          totalMinor: 100000,
+          transactionDate: '2026-10-01'
+        },
+        {
+          id: 'tx-voided-pay',
+          kind: 'PAYMENT',
+          mainAccountId: 'bank-1',
+          mainAccountType: 'CASH',
+          totalMinor: 40000,
+          transactionDate: '2026-10-02',
+          voidedAt: '2026-10-03T00:00:00.000Z',
+          allocations: [{ targetAccountId: 'exp-1', targetAccountType: 'EXPENSE', amountMinor: 40000 }]
+        } as RecordedTransaction,
+        {
+          id: 'tx-voided-rec',
+          kind: 'RECEIPT',
+          mainAccountId: 'bank-1',
+          mainAccountType: 'CASH',
+          totalMinor: 50000,
+          transactionDate: '2026-10-02',
+          voidedAt: '2026-10-03T00:00:00.000Z',
+          allocations: [{ targetAccountId: 'inc-1', targetAccountType: 'INCOME', amountMinor: 50000 }]
+        } as RecordedTransaction
+      ];
+
+      const balances = deriveBalances(accounts, transactions);
+      expect(balances.get('bank-1')).toBe(100000);
+      expect(balances.get('exp-1')).toBe(0);
+      expect(balances.get('inc-1')).toBe(0);
+
+      const summary = calculateIncomeExpenseSummary(transactions);
+      expect(summary).toEqual({
+        incomeMinor: 0,
+        expenseMinor: 0,
+        netMinor: 0
+      });
+    });
   });
 });
