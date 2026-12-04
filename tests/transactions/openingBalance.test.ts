@@ -359,6 +359,28 @@ describe('F-04: Opening Balance Recording (FR-11, BR-02, BR-12, D-14)', () => {
     expect(adminRes.status).toBe(403);
   });
 
+  it('rejects future date on opening balance with 422 FUTURE_DATE_DISALLOWED (BR-09, #76)', async () => {
+    const { cookie, user } = await loginAs('demo.user1@example.test');
+    const accounts = await prisma.account.findMany({ where: { userId: user.id } });
+    const bank = accounts.find((a) => a.name === 'Main Bank Account')!;
+
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+    const res = await request(app)
+      .post('/api/transactions/opening-balance')
+      .set('Cookie', cookie)
+      .send({
+        accountId: bank.id,
+        amountMinor: 100000,
+        date: tomorrow,
+        description: 'Future opening balance'
+      });
+
+    expect(res.status).toBe(422);
+    expect(res.body.error).toBeDefined();
+    expect(res.body.error.code).toBe('FUTURE_DATE_DISALLOWED');
+  });
+
   it('serves overview page containing the opening balance UI modal and controls', async () => {
     const { cookie } = await loginAs('demo.user1@example.test');
 
@@ -372,6 +394,9 @@ describe('F-04: Opening Balance Recording (FR-11, BR-02, BR-12, D-14)', () => {
     expect(res.text).toContain('modalAmountBaht');
     expect(res.text).toContain('satangPreviewText');
     expect(res.text).toContain('/api/transactions/opening-balance');
+    // BR-09 (#76): openOpeningBalanceModal must cap modalDate max to today
+    const modalScript = res.text.slice(res.text.indexOf('function openOpeningBalanceModal'));
+    expect(modalScript.slice(0, modalScript.indexOf('function closeOpeningBalanceModal'))).toContain('dateInput.max');
   });
 });
 
