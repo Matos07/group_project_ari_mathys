@@ -393,6 +393,27 @@ describe('F-05: Receive Money Transactions (FR-13, BR-01, BR-03, BR-04, BR-09, B
     expect(res.body.error).toBeDefined();
   });
 
+  it('rejects null or non-object allocation entries with 400 INVALID_INPUT instead of 500 (#74)', async () => {
+    const { cookie, user } = await loginAs('demo.user1@example.test');
+    const accounts = await prisma.account.findMany({ where: { userId: user.id } });
+    const bank = accounts.find((a) => a.name === 'Main Bank Account')!;
+
+    const res = await request(app)
+      .post('/api/transactions/receipt')
+      .set('Cookie', cookie)
+      .send({
+        mainAccountId: bank.id,
+        totalMinor: 100000,
+        transactionDate: '2026-10-23',
+        description: 'Malformed null allocation',
+        allocations: [null]
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBeDefined();
+    expect(res.body.error.code).toBe('INVALID_INPUT');
+  });
+
   it('serves overview page containing the receive money UI modal and controls (NFR-10)', async () => {
     const { cookie } = await loginAs('demo.user1@example.test');
 
