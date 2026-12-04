@@ -738,7 +738,7 @@ export const overviewHtml = `<!DOCTYPE html>
       <form id="receiveMoneyForm" onsubmit="handleReceiptSubmit(event)">
         <div class="form-group">
           <label for="receiptMainAccountSelect">Receiving Cash Account *</label>
-          <select id="receiptMainAccountSelect" required>
+          <select id="receiptMainAccountSelect" required onchange="handleReceiptMainAccountChange()">
             <option value="">-- Select receiving cash account --</option>
           </select>
         </div>
@@ -852,6 +852,41 @@ export const overviewHtml = `<!DOCTYPE html>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" onclick="closePaymentModal()">Cancel</button>
           <button type="submit" id="btnSubmitPayment" class="btn-primary" disabled>Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Correct Transaction Modal (F-12) -->
+  <div id="correctTransactionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="correctModalTitle">
+    <div class="modal-content" style="max-width: 560px;">
+      <h3 id="correctModalTitle">Correct Transaction</h3>
+      <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;">
+        Voids the original transaction and records a linked replacement (BR-19).
+      </p>
+      <div id="correctAlert" class="alert-error"></div>
+      <form id="correctTransactionForm" onsubmit="handleCorrectTransactionSubmit(event)">
+        <input type="hidden" id="correctTxId" />
+        <input type="hidden" id="correctTxKind" />
+        <div class="form-group">
+          <label for="correctTotalBaht">New Total Amount (THB) *</label>
+          <input type="number" id="correctTotalBaht" step="0.01" min="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="correctDate">Transaction Date *</label>
+          <input type="date" id="correctDate" required />
+        </div>
+        <div class="form-group">
+          <label for="correctDescription">Description</label>
+          <input type="text" id="correctDescription" placeholder="Reason for correction" />
+        </div>
+        <div id="correctAllocationsSection" class="form-group">
+          <label>Allocation Lines *</label>
+          <div id="correctAllocationsContainer" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeCorrectTransactionModal()">Cancel</button>
+          <button type="submit" id="btnSubmitCorrect" class="btn-primary">Save Correction</button>
         </div>
       </form>
     </div>
@@ -1133,6 +1168,7 @@ export const overviewHtml = `<!DOCTYPE html>
     /* Transaction History Table Logic (F-07, FR-21, BR-10, NFR-10) */
     let currentHistoryPage = 1;
     let currentHistoryPageSize = 20;
+    let historyTransactionsCache = [];
 
     function applyHistoryFilters() {
       fetchHistory(1);
@@ -1198,6 +1234,7 @@ export const overviewHtml = `<!DOCTYPE html>
 
         if (tableContainer) tableContainer.style.display = 'block';
         if (tbody) tbody.innerHTML = '';
+        historyTransactionsCache = transactions;
 
         transactions.forEach((tx) => {
           const tr = document.createElement('tr');
@@ -1222,6 +1259,19 @@ export const overviewHtml = `<!DOCTYPE html>
           const hasAllocations = tx.allocations && tx.allocations.length > 0;
           const toggleIcon = hasAllocations ? '&#9656;' : '&bull;';
           const cursorStyle = hasAllocations ? 'cursor: pointer;' : '';
+          const isVoided = Boolean(tx.voidedAt);
+          if (isVoided) {
+            tr.style.opacity = '0.6';
+            tr.style.backgroundColor = '#f8fafc';
+          }
+          const auditBadge = isVoided
+            ? '<span class="badge-status" style="background:#fee2e2;color:#b91c1c;margin-left:0.35rem;">VOIDED</span>'
+            : tx.replacesId
+              ? '<span class="badge-status" style="background:#dbeafe;color:#1d4ed8;margin-left:0.35rem;">CORRECTED</span>'
+              : '';
+          const correctBtn = isVoided
+            ? ''
+            : \` <button type="button" class="btn-sm" style="margin-left:0.5rem;" onclick="openCorrectTransactionModal('\${tx.id}')">Correct</button>\`;
 
           tr.innerHTML = \`
             <td style="padding: 0.75rem 1rem; text-align: center; \${cursorStyle}" onclick="\${hasAllocations ? \`toggleAllocations('\${tx.id}')\` : ''}">
@@ -1229,12 +1279,12 @@ export const overviewHtml = `<!DOCTYPE html>
             </td>
             <td style="padding: 0.75rem 1rem; font-weight: 500; color: #1e293b;">\${tx.transactionDate}</td>
             <td style="padding: 0.75rem 1rem;">
-              <span class="badge-status \${kindBadgeClass}">\${kindLabel}</span>
+              <span class="badge-status \${kindBadgeClass}">\${kindLabel}</span>\${auditBadge}
             </td>
             <td style="padding: 0.75rem 1rem; color: #334155; font-weight: 500;">\${tx.mainAccountName}</td>
             <td style="padding: 0.75rem 1rem; color: #64748b;">\${tx.description || '-'}</td>
             <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 700; color: \${amountColor};">
-              \${tx.totalFormatted}
+              \${tx.totalFormatted}\${correctBtn}
             </td>
           \`;
 
@@ -1510,16 +1560,46 @@ export const overviewHtml = `<!DOCTYPE html>
       modal.style.display = 'none';
     }
 
+    function handleReceiptMainAccountChange() {
+      const mainId = document.getElementById('receiptMainAccountSelect').value;
+      const rows = document.querySelectorAll('#allocationsContainer .allocation-row');
+      rows.forEach(r => {
+        const select = r.querySelector('.alloc-target');
+        const currentVal = select.value;
+        const receiptTargets = globalAccounts.filter(a => {
+          if (a.id === mainId) return false;
+          return a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
+        });
+        let optionsHtml = '<option value="">-- Select income, loan repayment, or transfer --</option>';
+        receiptTargets.forEach(acc => {
+          const selected = acc.id === currentVal ? 'selected' : '';
+          const label =
+            acc.type === 'INCOME'
+              ? acc.name
+              : acc.type === 'LOAN_GIVEN'
+                ? \`\${acc.name} (Loan Given - Repayment)\`
+                : \`\${acc.name} (Transfer)\`;
+          optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
+        });
+        select.innerHTML = optionsHtml;
+      });
+      updateAllocationSum();
+    }
+
     function addAllocationRow(targetAccountId = '', amount = '', memo = '') {
       const container = document.getElementById('allocationsContainer');
       const row = document.createElement('div');
       row.className = 'allocation-row';
 
-      const receiptTargets = globalAccounts.filter(a => a.type === 'INCOME' || a.type === 'LOAN_GIVEN');
-      let optionsHtml = '<option value="">-- Select income or loan repayment --</option>';
+      const receiptTargets = globalAccounts.filter(a => a.type === 'INCOME' || a.type === 'LOAN_GIVEN' || a.type === 'LOAN_TAKEN');
+      let optionsHtml = '<option value="">-- Select income, loan repayment, or borrowing --</option>';
       receiptTargets.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
-        const label = acc.type === 'INCOME' ? acc.name : \`\${acc.name} (Loan Given - Repayment)\`;
+        const label = acc.type === 'INCOME'
+          ? acc.name
+          : acc.type === 'LOAN_GIVEN'
+            ? \`\${acc.name} (Loan Given - Repayment)\`
+            : \`\${acc.name} (Borrowing / Loan Taken)\`;
         optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
@@ -1780,10 +1860,10 @@ export const overviewHtml = `<!DOCTYPE html>
 
         const eligibleAccounts = globalAccounts.filter(a => {
           if (a.id === mainId) return false; // BR-04: target cannot equal main
-          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN';
+          return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
         });
 
-        let optionsHtml = '<option value="">-- Select expense, repayment, or loan --</option>';
+        let optionsHtml = '<option value="">-- Select expense, repayment, loan, or transfer --</option>';
         eligibleAccounts.forEach(acc => {
           const selected = acc.id === currentVal ? 'selected' : '';
           const label =
@@ -1791,7 +1871,9 @@ export const overviewHtml = `<!DOCTYPE html>
               ? acc.name
               : acc.type === 'LOAN_TAKEN'
                 ? \`\${acc.name} (Debt Repayment)\`
-                : \`\${acc.name} (Loan Given - Lend)\`;
+                : acc.type === 'LOAN_GIVEN'
+                  ? \`\${acc.name} (Loan Given - Lend)\`
+                  : \`\${acc.name} (Transfer)\`;
           optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
         });
         select.innerHTML = optionsHtml;
@@ -1807,10 +1889,10 @@ export const overviewHtml = `<!DOCTYPE html>
       const mainId = document.getElementById('paymentMainAccountSelect').value;
       const eligibleAccounts = globalAccounts.filter(a => {
         if (a.id === mainId) return false;
-        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN';
+        return a.type === 'EXPENSE' || a.type === 'LOAN_TAKEN' || a.type === 'LOAN_GIVEN' || a.type === 'CASH';
       });
 
-      let optionsHtml = '<option value="">-- Select expense, repayment, or loan --</option>';
+      let optionsHtml = '<option value="">-- Select expense, repayment, loan, or transfer --</option>';
       eligibleAccounts.forEach(acc => {
         const selected = acc.id === targetAccountId ? 'selected' : '';
         const label =
@@ -1818,7 +1900,9 @@ export const overviewHtml = `<!DOCTYPE html>
             ? acc.name
             : acc.type === 'LOAN_TAKEN'
               ? \`\${acc.name} (Debt Repayment)\`
-              : \`\${acc.name} (Loan Given - Lend)\`;
+              : acc.type === 'LOAN_GIVEN'
+                ? \`\${acc.name} (Loan Given - Lend)\`
+                : \`\${acc.name} (Transfer)\`;
         optionsHtml += \`<option value="\${acc.id}" \${selected}>\${label}</option>\`;
       });
 
@@ -2139,6 +2223,93 @@ export const overviewHtml = `<!DOCTYPE html>
       });
       if (res.ok) {
         await fetchAccounts();
+      }
+    }
+
+    function openCorrectTransactionModal(txId) {
+      const tx = historyTransactionsCache.find(t => t.id === txId);
+      if (!tx) return;
+      document.getElementById('correctAlert').style.display = 'none';
+      document.getElementById('correctTxId').value = tx.id;
+      document.getElementById('correctTxKind').value = tx.kind;
+      document.getElementById('correctTotalBaht').value = (tx.totalMinor / 100).toFixed(2);
+      document.getElementById('correctDate').value = tx.transactionDate;
+      document.getElementById('correctDate').max = new Date().toISOString().slice(0, 10);
+      document.getElementById('correctDescription').value = tx.description || '';
+
+      const allocSection = document.getElementById('correctAllocationsSection');
+      const allocContainer = document.getElementById('correctAllocationsContainer');
+      allocContainer.innerHTML = '';
+
+      if (tx.kind === 'OPENING_BALANCE') {
+        allocSection.style.display = 'none';
+      } else {
+        allocSection.style.display = 'block';
+        (tx.allocations || []).forEach(line => {
+          const row = document.createElement('div');
+          row.className = 'correct-alloc-row';
+          row.style.display = 'flex';
+          row.style.gap = '0.5rem';
+          row.innerHTML = \`
+            <input type="hidden" class="correct-alloc-target" value="\${line.targetAccountId}" />
+            <span style="flex: 2; font-size: 0.85rem; align-self: center;">\${line.targetAccountName}</span>
+            <input type="number" class="correct-alloc-amount" step="0.01" min="0.01" value="\${(line.amountMinor / 100).toFixed(2)}" required style="flex: 1;" />
+            <input type="text" class="correct-alloc-memo" value="\${line.memo || ''}" placeholder="Memo" style="flex: 1;" />
+          \`;
+          allocContainer.appendChild(row);
+        });
+      }
+      document.getElementById('correctTransactionModal').style.display = 'flex';
+    }
+
+    function closeCorrectTransactionModal() {
+      document.getElementById('correctTransactionModal').style.display = 'none';
+    }
+
+    async function handleCorrectTransactionSubmit(event) {
+      event.preventDefault();
+      const alertBox = document.getElementById('correctAlert');
+      const submitBtn = document.getElementById('btnSubmitCorrect');
+      const txId = document.getElementById('correctTxId').value;
+      const kind = document.getElementById('correctTxKind').value;
+      const totalMinor = Math.round(parseFloat(document.getElementById('correctTotalBaht').value) * 100);
+      const transactionDate = document.getElementById('correctDate').value;
+      const description = document.getElementById('correctDescription').value;
+
+      alertBox.style.display = 'none';
+      submitBtn.disabled = true;
+
+      try {
+        const payload = kind === 'OPENING_BALANCE'
+          ? { amountMinor: totalMinor, date: transactionDate, description }
+          : {
+              totalMinor,
+              transactionDate,
+              description,
+              allocations: Array.from(document.querySelectorAll('#correctAllocationsContainer .correct-alloc-row')).map(r => ({
+                targetAccountId: r.querySelector('.correct-alloc-target').value,
+                amountMinor: Math.round(parseFloat(r.querySelector('.correct-alloc-amount').value) * 100),
+                memo: r.querySelector('.correct-alloc-memo').value || undefined
+              }))
+            };
+
+        const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/correct', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'Failed to correct transaction');
+        }
+        closeCorrectTransactionModal();
+        await fetchAccounts();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
       }
     }
 
