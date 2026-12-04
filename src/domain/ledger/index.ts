@@ -55,6 +55,7 @@ export interface RecordedTransaction {
   totalMinor: number;
   transactionDate: string;
   description?: string;
+  voidedAt?: Date | string | null;
   allocations?: RecordedAllocationLine[];
 }
 
@@ -268,6 +269,10 @@ export function deriveBalances(
   }
 
   for (const tx of transactions) {
+    if (tx.voidedAt) {
+      continue;
+    }
+
     const mainType = tx.mainAccountType ?? tx.mainAccount?.type ?? accountTypeMap.get(tx.mainAccountId);
 
     if (tx.kind === 'OPENING_BALANCE') {
@@ -386,6 +391,10 @@ export function calculateIncomeExpenseSummary(
   }
 
   for (const tx of transactions) {
+    if (tx.voidedAt) {
+      continue;
+    }
+
     if (fromDate && tx.transactionDate < fromDate) {
       continue;
     }

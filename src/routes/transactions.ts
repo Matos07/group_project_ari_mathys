@@ -1,5 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db/client.js';
+import { AppError } from '../errors/AppError.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import {
   MAX_TRANSACTION_AMOUNT_MINOR,
@@ -33,6 +35,113 @@ function hasValidAllocationEntries(
       typeof (entry as Record<string, unknown>).targetAccountId === 'string' &&
       ((entry as Record<string, unknown>).targetAccountId as string).trim() !== ''
   );
+}
+
+/**
+ * Locks involved accounts with PostgreSQL FOR UPDATE inside a Prisma transaction,
+ * derives current balances, validates against ledger rules, and creates the transaction atomically.
+ * Implements NFR-03 and NFR-13 (prevents concurrent overdrafts).
+ */
+async function executeAtomicTransaction(params: {
+  userId: string;
+  kind: 'RECEIPT' | 'PAYMENT';
+  mainAccountId: string;
+  mainAccountType: 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN';
+  totalMinor: number;
+  dateStr: string;
+  description: string;
+  allocations: Array<{ targetAccountId: string; amountMinor: number; memo?: unknown }>;
+  targetAccountMap: Map<string, { type: string }>;
+}) {
+  const {
+    userId,
+    kind,
+    mainAccountId,
+    mainAccountType,
+    totalMinor,
+    dateStr,
+    description,
+    allocations,
+    targetAccountMap
+  } = params;
+
+  const lockedIds = Array.from(
+    new Set([mainAccountId, ...allocations.map((a) => a.targetAccountId)])
+  ).sort();
+
+  return prisma.$transaction(async (tx) => {
+    // Acquire deterministic row-level locks on all involved accounts (NFR-13)
+    await tx.$queryRaw`SELECT id FROM "Account" WHERE id IN (${Prisma.join(lockedIds)}) ORDER BY id FOR UPDATE`;
+
+    const userAccounts = await tx.account.findMany({ where: { userId } });
+    const existingTransactions = await tx.transaction.findMany({
+      where: { userId },
+      include: { allocations: { include: { targetAccount: true } }, mainAccount: true },
+      orderBy: { createdAt: 'asc' }
+    });
+
+    const accountStates: AccountState[] = userAccounts.map((a) => ({
+      id: a.id,
+      type: a.type as AccountType
+    }));
+
+    const recordedTxs: RecordedTransaction[] = existingTransactions.map((t) => ({
+      id: t.id,
+      kind: t.kind as TransactionKind,
+      mainAccountId: t.mainAccountId,
+      mainAccountType: t.mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
+      totalMinor: t.totalMinor,
+      transactionDate: t.transactionDate,
+      description: t.description,
+      allocations: t.allocations.map((line) => ({
+        targetAccountId: line.targetAccountId,
+        targetAccountType: line.targetAccount.type as AccountType,
+        amountMinor: line.amountMinor,
+        memo: line.memo
+      }))
+    }));
+
+    const currentBalances = deriveBalances(accountStates, recordedTxs);
+
+    const validationResult = validateTransaction({
+      kind,
+      mainAccountId,
+      mainAccountType,
+      totalMinor,
+      allocations: allocations.map((a) => ({
+        targetAccountId: a.targetAccountId,
+        targetAccountType: targetAccountMap.get(a.targetAccountId)!.type as AccountType,
+        amountMinor: a.amountMinor,
+        memo: a.memo !== undefined && a.memo !== null ? String(a.memo) : undefined
+      })),
+      currentAccountBalances: currentBalances
+    });
+
+    if (!validationResult.valid) {
+      throw new AppError(422, validationResult.errorCode!, validationResult.errorMessage!);
+    }
+
+    return tx.transaction.create({
+      data: {
+        userId,
+        kind,
+        mainAccountId,
+        totalMinor,
+        transactionDate: dateStr,
+        description,
+        allocations: {
+          create: allocations.map((a) => ({
+            targetAccountId: a.targetAccountId,
+            amountMinor: a.amountMinor,
+            memo: a.memo !== undefined && a.memo !== null ? String(a.memo).trim() : ''
+          }))
+        }
+      },
+      include: {
+        allocations: true
+      }
+    });
+  });
 }
 
 // Financial endpoints require role USER (BR-16, FR-04)
@@ -338,85 +447,17 @@ transactionsRouter.post(
         }
       }
 
-      // 5. Use the ledger domain engine to validate the transaction (BR-01, BR-02, BR-03, BR-04, BR-07)
-      // Build current balances for overdraft checks
-      const userAccounts = await prisma.account.findMany({ where: { userId } });
-      const existingTransactions = await prisma.transaction.findMany({
-        where: { userId },
-        include: { allocations: { include: { targetAccount: true } }, mainAccount: true },
-        orderBy: { createdAt: 'asc' }
-      });
-
-      const accountStates: AccountState[] = userAccounts.map((a) => ({
-        id: a.id,
-        type: a.type as AccountType
-      }));
-
-      const recordedTxs: RecordedTransaction[] = existingTransactions.map((t) => ({
-        id: t.id,
-        kind: t.kind as TransactionKind,
-        mainAccountId: t.mainAccountId,
-        mainAccountType: t.mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
-        totalMinor: t.totalMinor,
-        transactionDate: t.transactionDate,
-        description: t.description,
-        allocations: t.allocations.map((line) => ({
-          targetAccountId: line.targetAccountId,
-          targetAccountType: line.targetAccount.type as AccountType,
-          amountMinor: line.amountMinor,
-          memo: line.memo
-        }))
-      }));
-
-      const currentBalances = deriveBalances(accountStates, recordedTxs);
-
-      const validationResult = validateTransaction({
+      // 5 & 6. Lock accounts, validate via ledger engine, and create atomically (NFR-03, NFR-13)
+      const transaction = await executeAtomicTransaction({
+        userId,
         kind: 'RECEIPT',
         mainAccountId,
         mainAccountType: mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
         totalMinor,
-        allocations: allocations.map((a: any) => ({
-          targetAccountId: a.targetAccountId,
-          targetAccountType: targetAccountMap.get(a.targetAccountId)!.type as AccountType,
-          amountMinor: a.amountMinor,
-          memo: a.memo
-        })),
-        currentAccountBalances: currentBalances
-      });
-
-      if (!validationResult.valid) {
-        res.status(422).json({
-          error: {
-            code: validationResult.errorCode!,
-            message: validationResult.errorMessage!
-          }
-        });
-        return;
-      }
-
-      // 6. Atomically create Transaction + AllocationLines in a Prisma $transaction (NFR-03)
-      const transaction = await prisma.$transaction(async (tx) => {
-        const created = await tx.transaction.create({
-          data: {
-            userId,
-            kind: 'RECEIPT',
-            mainAccountId,
-            totalMinor,
-            transactionDate: dateStr,
-            description: description !== undefined && description !== null ? String(description).trim() : '',
-            allocations: {
-              create: allocations.map((a: any) => ({
-                targetAccountId: a.targetAccountId,
-                amountMinor: a.amountMinor,
-                memo: a.memo !== undefined && a.memo !== null ? String(a.memo).trim() : ''
-              }))
-            }
-          },
-          include: {
-            allocations: true
-          }
-        });
-        return created;
+        dateStr,
+        description: description !== undefined && description !== null ? String(description).trim() : '',
+        allocations: allocations as Array<{ targetAccountId: string; amountMinor: number; memo?: unknown }>,
+        targetAccountMap
       });
 
       // 7. Return 201 Created with response shape per F-05 contract
@@ -579,85 +620,17 @@ transactionsRouter.post(
         }
       }
 
-      // 5. Use the ledger domain engine to validate the transaction (BR-01, BR-02, BR-03, BR-04, BR-07, BR-08)
-      // Build current balances for overdraft and debt repayment checks
-      const userAccounts = await prisma.account.findMany({ where: { userId } });
-      const existingTransactions = await prisma.transaction.findMany({
-        where: { userId },
-        include: { allocations: { include: { targetAccount: true } }, mainAccount: true },
-        orderBy: { createdAt: 'asc' }
-      });
-
-      const accountStates: AccountState[] = userAccounts.map((a) => ({
-        id: a.id,
-        type: a.type as AccountType
-      }));
-
-      const recordedTxs: RecordedTransaction[] = existingTransactions.map((t) => ({
-        id: t.id,
-        kind: t.kind as TransactionKind,
-        mainAccountId: t.mainAccountId,
-        mainAccountType: t.mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
-        totalMinor: t.totalMinor,
-        transactionDate: t.transactionDate,
-        description: t.description,
-        allocations: t.allocations.map((line) => ({
-          targetAccountId: line.targetAccountId,
-          targetAccountType: line.targetAccount.type as AccountType,
-          amountMinor: line.amountMinor,
-          memo: line.memo
-        }))
-      }));
-
-      const currentBalances = deriveBalances(accountStates, recordedTxs);
-
-      const validationResult = validateTransaction({
+      // 5 & 6. Lock accounts, validate via ledger engine, and create atomically (NFR-03, NFR-13)
+      const transaction = await executeAtomicTransaction({
+        userId,
         kind: 'PAYMENT',
         mainAccountId,
         mainAccountType: mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
         totalMinor,
-        allocations: allocations.map((a: any) => ({
-          targetAccountId: a.targetAccountId,
-          targetAccountType: targetAccountMap.get(a.targetAccountId)!.type as AccountType,
-          amountMinor: a.amountMinor,
-          memo: a.memo
-        })),
-        currentAccountBalances: currentBalances
-      });
-
-      if (!validationResult.valid) {
-        res.status(422).json({
-          error: {
-            code: validationResult.errorCode!,
-            message: validationResult.errorMessage!
-          }
-        });
-        return;
-      }
-
-      // 6. Atomically create Transaction + AllocationLines in a Prisma $transaction (NFR-03)
-      const transaction = await prisma.$transaction(async (tx) => {
-        const created = await tx.transaction.create({
-          data: {
-            userId,
-            kind: 'PAYMENT',
-            mainAccountId,
-            totalMinor,
-            transactionDate: dateStr,
-            description: description !== undefined && description !== null ? String(description).trim() : '',
-            allocations: {
-              create: allocations.map((a: any) => ({
-                targetAccountId: a.targetAccountId,
-                amountMinor: a.amountMinor,
-                memo: a.memo !== undefined && a.memo !== null ? String(a.memo).trim() : ''
-              }))
-            }
-          },
-          include: {
-            allocations: true
-          }
-        });
-        return created;
+        dateStr,
+        description: description !== undefined && description !== null ? String(description).trim() : '',
+        allocations: allocations as Array<{ targetAccountId: string; amountMinor: number; memo?: unknown }>,
+        targetAccountMap
       });
 
       // 7. Return 201 Created with response shape per F-06 contract
