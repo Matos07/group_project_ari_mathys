@@ -229,14 +229,22 @@ On `2026-12-04`, Team 1 (`Baptiste Carré` & `Clément Delrieu`) reported **5/5 
 
 ## Part D — Resolution, RED/GREEN Regression, and Independent Retest
 
-### D.1 RED → GREEN Automated Regression Evidence (`L6-09`–`L6-11`) — ⬜ missing
-*(If no natural defect was found, follow Lab 6 Section 3.5 / L6-14: request a controlled defect exercise from the instructor/TA on an isolated branch, keeping the healthy Sprint 1 release separate.)*
-- **Test File & Test ID:** `⬜ TODO(human)`
-- **Command:** `⬜ TODO(human)`
-- **RED Output (failing against defective implementation):** `⬜ TODO(human)`
-- **Relevant Code Diff:** `⬜ TODO(human)`
-- **GREEN Output (passing after fix, plus full regression suite):** `⬜ TODO(human)`
-- **PR Review & CI / Redeployment Smoke Check:** `⬜ TODO(human)`
+### D.1 RED → GREEN Automated Regression Evidence (`L6-09`–`L6-11`) — 🟡 partial
+
+#### Defect `#76` (`UAT-DEF-04`, Author: Mathys `69540460017`, Branch: `fix/76-opening-balance-future-date`) — `EV-D-04`
+- **Test File & Test ID:**
+  - `tests/transactions/openingBalance.test.ts` — `rejects future date on opening balance with 422 FUTURE_DATE_DISALLOWED (BR-09, #76)` and `serves overview page containing the opening balance UI modal and controls`
+- **RED Commit:** `a0451690f6d94c61f4ef1cc008b5517f6ea01671`
+- **Command:** `npx vitest run tests/transactions/openingBalance.test.ts`
+- **RED Output (failing against defective implementation):**
+  `Test Files 1 failed (1) | Tests 2 failed | 8 passed (10)` — API test failed with `AssertionError: expected 201 to be 422 // Object.is equality`; UI modal test failed because `openOpeningBalanceModal` lacked `dateInput.max`.
+- **Relevant Code Diff (`src/routes/transactions.ts` & `src/views/overviewHtml.ts`):**
+  Added future-date check (`dateStr > today` $\rightarrow$ `422 FUTURE_DATE_DISALLOWED`) in `POST /api/transactions/opening-balance`, and set `dateInput.max = today;` in `openOpeningBalanceModal()`.
+- **GREEN Output (targeted + full regression suite):**
+  - Targeted (`npx vitest run tests/transactions/openingBalance.test.ts`): `Test Files 1 passed (1) | Tests 10 passed (10)`.
+  - Full regression (`npm test; npm run build`): `Test Files 12 passed (12) | Tests 99 passed (99)` (`0` failed, `0` skipped); `tsc` exited with code `0`.
+- **Evidence File:** [EV-D-04_76_red-green.txt](./evidence/EV-D-04_76_red-green.txt)
+- **PR Review & CI / Redeployment Smoke Check:** `⬜ TODO(human): Ari reviews PR for #76, CI green, and L6-11 redeployment smoke check.`
 
 ### D.2 Independent UAT Retest of Partner's Corrections (`L6-12`) — ⬜ missing
 *(T2 re-testing Unimerch's corrected release.)*
@@ -286,7 +294,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 | Member | Part A (UAT Prep) | Part B (Partner UAT) | Part C (Reporting & Triage) | Part D (Fix / Retest / Report) |
 |---|---|---|---|---|
 | **Ari (`69540460006`)** | Baseline freeze (`L6-01` author); Case review & dry-run (`L6-02` reviewer); Safe handoff package (`L6-03` author). | `UAT-01`, `UAT-02`, `UAT-05` execution on UniMerch (`L6-05` author); `Order #4` spot-check (`L6-06` review). | Outgoing defect report summary (`L6-07` author); Received findings triage (`L6-08` author). | `⬜ TODO(human)` |
-| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | `⬜ TODO(human)` | `⬜ TODO(human)` |
+| **Mathys (`69540460017`)** | Baseline review (`L6-01` reviewer); Executable UAT suite authoring (`L6-02` author); Handoff exchange (`L6-04` author). | `UAT-03`, `UAT-04` execution on UniMerch (`L6-06` author); `Order #4` spot-check (`L6-05` review). | `⬜ TODO(human)` | RED/GREEN fixes `#74` & `#76` (`L6-09`/`L6-10` author). |
 
 ### Appendix C: AI-Use Declaration
 - **Issue L6-01:** AI assistant (Antigravity) helped verify baseline git tag commits, format Cloud Run deployment evidence, and compile the draft template.
@@ -297,6 +305,7 @@ The following contract rules from the Software Requirements Specification (SRS) 
 - **Issue L6-06:** AI assistant (Antigravity) analyzed UniMerch's React state-based navigation (`App.tsx`), supplied browser DevTools API verification snippets for `UAT-03`/`UAT-04`, organized Mathys's captured evidence (`EV-B-03a`, `EV-B-03c`, `EV-B-04b`, `EV-B-04c`), and formatted his manual UAT observations into `PDF_DRAFT.md`.
 - **Issue L6-07:** AI assistant (Antigravity) formatted the Part C.1 outgoing defect summary (`No findings — all 5 partner Sprint 1 cases passed`) in `PDF_DRAFT.md` based on the verified Part B execution log.
 - **Issue L6-08:** AI assistant (Antigravity) helped review Team 1's 4 received defect issues (`#73`–`#76`), verify their Sprint 1 contract references (`BR-09`, `D-15`, `NFR-10`, `F-04`–`F-07`), and structure the Part C.2 triage table in `PDF_DRAFT.md`.
+- **Issues L6-09 / L6-10 (`#76`):** AI assistant (Antigravity) wrote reproducing RED tests in `openingBalance.test.ts`, added `422 FUTURE_DATE_DISALLOWED` and `dateInput.max = today` in `src/routes/transactions.ts` and `src/views/overviewHtml.ts`, verified full regression (`99/99` tests + `tsc` build), and documented `EV-D-04` in `PDF_DRAFT.md`.
 
 ### Appendix D: Known Limitations
 - `⬜ TODO(human): Document any accepted minor limitations or environment notes.`

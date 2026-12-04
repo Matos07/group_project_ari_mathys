@@ -79,6 +79,17 @@ transactionsRouter.post(
           });
           return;
         }
+        // Future date check (BR-09)
+        const today = new Date().toISOString().slice(0, 10);
+        if (dateStr > today) {
+          res.status(422).json({
+            error: {
+              code: 'FUTURE_DATE_DISALLOWED',
+              message: 'Transaction date cannot be in the future'
+            }
+          });
+          return;
+        }
         transactionDate = dateStr;
       } else {
         transactionDate = new Date().toISOString().slice(0, 10);
