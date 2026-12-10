@@ -1068,7 +1068,7 @@ export const overviewHtml = `<!DOCTYPE html>
         let actionHtml = '';
         if (isEligible) {
           if (acc.hasOpeningBalance) {
-            actionHtml = '<span class="badge-status badge-recorded">Opening balance recorded</span>';
+            actionHtml = \`<span class="badge-status badge-recorded">Opening balance recorded</span> <button class="btn-sm" onclick="openEditOpeningBalanceModal('\${acc.id}')">Edit Opening Balance</button>\`;
           } else {
             actionHtml = \`<button class="btn-sm" onclick="openOpeningBalanceModal('\${acc.id}')">+ Opening Balance</button>\`;
           }
@@ -2227,6 +2227,21 @@ export const overviewHtml = `<!DOCTYPE html>
       if (res.ok) {
         await fetchAccounts();
       }
+    }
+
+    function openEditOpeningBalanceModal(accountId) {
+      const acc = globalAccounts.find(a => a.id === accountId);
+      if (!acc || !acc.openingBalanceTxId) return;
+      document.getElementById('correctAlert').style.display = 'none';
+      document.getElementById('correctTxId').value = acc.openingBalanceTxId;
+      document.getElementById('correctTxKind').value = 'OPENING_BALANCE';
+      document.getElementById('correctTotalBaht').value = ((acc.openingBalanceMinor || 0) / 100).toFixed(2);
+      document.getElementById('correctDate').value = acc.openingBalanceDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('correctDate').max = new Date().toISOString().slice(0, 10);
+      document.getElementById('correctDescription').value = acc.openingBalanceDescription || '';
+      document.getElementById('correctAllocationsContainer').innerHTML = '';
+      document.getElementById('correctAllocationsSection').style.display = 'none';
+      document.getElementById('correctTransactionModal').style.display = 'flex';
     }
 
     function openCorrectTransactionModal(txId) {
