@@ -89,6 +89,9 @@ model Transaction {
   replacedBy          Transaction?     @relation("TransactionCorrection", fields: [replacedById], references: [id], onDelete: SetNull)
   replacesTransaction Transaction?     @relation("TransactionCorrection")
   allocations         AllocationLine[]
+
+  @@index([userId, createdAt])
+  @@index([userId, transactionDate])
 }
 
 model AllocationLine {
@@ -99,5 +102,7 @@ model AllocationLine {
   targetAccount   Account     @relation("TargetAccount", fields: [targetAccountId], references: [id], onDelete: Restrict)
   amountMinor     Int
   memo            String      @default("")
+
+  @@index([transactionId])
 }
 

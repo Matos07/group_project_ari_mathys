@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "seed": "tsx prisma/seed.ts",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "benchmark": "tsx scripts/benchmark_nfr11.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.4.0",

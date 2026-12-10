@@ -358,6 +358,12 @@ export const overviewHtml = `<!DOCTYPE html>
       flex: 2;
       min-width: 90px;
     }
+    @media (max-width: 480px) {
+      body { padding: 0.75rem; }
+      .header-actions { flex-wrap: wrap; }
+      .summary-grid { grid-template-columns: 1fr; }
+      .modal-card { padding: 1rem; }
+    }
     .allocation-row input[type="text"] {
       flex: 3;
       min-width: 110px;
@@ -513,7 +519,7 @@ export const overviewHtml = `<!DOCTYPE html>
         </div>
 
         <!-- Category Spending Breakdown (F-16, FR-24) -->
-        <div id="categorySpendingSection" style="margin-top: 1rem; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; padding: 1rem;">
+        <div id="categorySpendingSection" style="margin-top: 1rem; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; padding: 1rem; overflow-x: auto;">
           <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Category Spending Breakdown</h3>
           <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
             <thead>
