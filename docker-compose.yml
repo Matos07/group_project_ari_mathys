@@ -30,10 +30,16 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://moneylogger:moneylogger_secret@postgres:5432/moneylogger?schema=public
-      SESSION_SECRET: dev-secret-key-change-in-prod
+      SESSION_SECRET: local-dev-session-secret-at-least-32-chars
       SEED_PASSWORD: ChangeMeInLocalTesting123!
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run seed && node dist/server.js"]
     ports:
       - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pgdata:
