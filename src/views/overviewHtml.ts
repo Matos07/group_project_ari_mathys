@@ -1534,6 +1534,9 @@ export const overviewHtml = `<!DOCTYPE html>
         }
       } catch (err) {
         console.error('Failed to fetch reports', err);
+      }
+    }
+
     async function toggleFavoriteTransaction(txId, nextFavorite) {
       const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/favorite', {
         method: 'PATCH',
