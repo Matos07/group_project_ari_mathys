@@ -511,6 +511,22 @@ export const overviewHtml = `<!DOCTYPE html>
             <div id="summaryNet" class="card-amount net">฿0.00</div>
           </div>
         </div>
+
+        <!-- Category Spending Breakdown (F-16, FR-24) -->
+        <div id="categorySpendingSection" style="margin-top: 1rem; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; padding: 1rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Category Spending Breakdown</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid #e2e8f0; color: #475569; text-align: left;">
+                <th style="padding: 0.4rem 0.5rem;">Expense Category</th>
+                <th style="padding: 0.4rem 0.5rem; text-align: right;">Spent</th>
+              </tr>
+            </thead>
+            <tbody id="categorySpendingBody">
+              <tr><td colspan="2" style="padding: 0.6rem 0.5rem; color: #64748b;">No expenses in this period.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Transaction History Section (F-07, FR-21, BR-10, NFR-10) -->
@@ -1149,6 +1165,40 @@ export const overviewHtml = `<!DOCTYPE html>
             netEl.className = 'card-amount expense';
           } else {
             netEl.className = 'card-amount net';
+          }
+        }
+
+        // Fetch Category Spending Breakdown (F-16)
+        let catUrl = '/api/summary/categories';
+        const catParams = new URLSearchParams();
+        if (currentSummaryFrom) catParams.append('from', currentSummaryFrom);
+        if (currentSummaryTo) catParams.append('to', currentSummaryTo);
+        const catQs = catParams.toString();
+        if (catQs) catUrl += '?' + catQs;
+
+        const catRes = await fetch(catUrl, { credentials: 'include' });
+        const catBody = document.getElementById('categorySpendingBody');
+        if (catRes.ok && catBody) {
+          const catData = await catRes.json();
+          if (!catData.categories || catData.categories.length === 0) {
+            catBody.innerHTML = '<tr><td colspan="2" style="padding: 0.6rem 0.5rem; color: #64748b;">No expenses in this period.</td></tr>';
+          } else {
+            catBody.innerHTML = '';
+            catData.categories.forEach(c => {
+              const row = document.createElement('tr');
+              row.style.borderBottom = '1px solid #f1f5f9';
+              const nameTd = document.createElement('td');
+              nameTd.style.padding = '0.45rem 0.5rem';
+              nameTd.textContent = c.name;
+              const amtTd = document.createElement('td');
+              amtTd.style.padding = '0.45rem 0.5rem';
+              amtTd.style.textAlign = 'right';
+              amtTd.style.fontWeight = '600';
+              amtTd.textContent = c.formatted;
+              row.appendChild(nameTd);
+              row.appendChild(amtTd);
+              catBody.appendChild(row);
+            });
           }
         }
       } catch (err) {
