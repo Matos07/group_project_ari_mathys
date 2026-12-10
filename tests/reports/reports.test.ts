@@ -163,7 +163,7 @@ describe('F-17: Financial Reports (Monthly Income/Expense/Net & Outstanding Loan
   });
 
   it('TEST-F17-03 / AC-F17-03: Enforces USER role (403 Admin, 401 unauth) and user isolation (BR-10)', async () => {
-    const admin = await loginAs('admin@example.test');
+    const admin = await loginAs('demo.admin@example.test');
     const user2 = await loginAs('demo.user2@example.test');
 
     const unauthMonthly = await request(app).get('/api/reports/monthly?year=2026');
