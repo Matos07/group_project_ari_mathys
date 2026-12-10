@@ -2,9 +2,9 @@
 
 > **Course:** CPE 334 Software Engineering | Semester 1/2026  
 > **Theme:** 7 — Personal Money and Expense Logging System  
-> **Milestone:** Sprint 2 Release Candidate (`v0.2.0-sprint2`) & Sprint 3 Progress (`F-14`)
+> **Milestone:** Final Product Release Candidate (`v1.0.0` — Sprints 1–3 Complete)
 
-A multi-user personal finance and expense logging web application built with TypeScript, Node.js, Express, Prisma ORM (PostgreSQL 16), and server-rendered HTML/JS. Tracks cash and bank accounts, credit card debts, loan receivables, transfers, transaction corrections with audit trail, and expense/income allocations using exact integer arithmetic (Thai satang) and strict ledger invariants.
+A multi-user personal finance and expense logging web application built with TypeScript, Node.js, Express, Prisma ORM (PostgreSQL 16), and server-rendered HTML/JS. Tracks cash and bank accounts, credit card debts, loan receivables, borrowing, transfers, opening balance edits, transaction corrections with audit trail, search/filter, favorites & duplication, category spending breakdown, and monthly/loan reports using exact integer arithmetic (Thai satang) and strict ledger invariants.
 
 ---
 
@@ -64,3 +64,4 @@ The backend follows a modular monolith structure with strict boundary encapsulat
 - **Start production server:** `npm start`
 - **Run test suite:** `npm test`
 - **Run test coverage:** `npm run test:coverage`
+- **Run NFR-11 performance benchmark (5,000 transactions):** `npm run benchmark`
