@@ -858,10 +858,13 @@ export const overviewHtml = `<!DOCTYPE html>
   </div>
 
   <!-- Correct Transaction Modal (F-12) -->
-  <div id="correctTransactionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="correctModalTitle">
-    <div class="modal-content" style="max-width: 560px;">
-      <h3 id="correctModalTitle">Correct Transaction</h3>
-      <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;">
+  <div id="correctTransactionModal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="correctModalTitle">
+    <div class="modal-card" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 id="correctModalTitle">Correct Transaction</h3>
+        <button type="button" class="modal-close" onclick="closeCorrectTransactionModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <p class="modal-desc">
         Voids the original transaction and records a linked replacement (BR-19).
       </p>
       <div id="correctAlert" class="alert-error"></div>

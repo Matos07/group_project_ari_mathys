@@ -6,8 +6,9 @@ import { seedDatabase } from '../../prisma/seed.js';
 import { overviewHtml } from '../../src/views/overviewHtml.js';
 
 describe('F-12: Transaction Corrections UI Controls', () => {
-  it('TEST-F12-UI: overviewHtml includes Correct Transaction modal and VOIDED audit badge', () => {
-    expect(overviewHtml).toContain('correctTransactionModal');
+  it('TEST-F12-UI: overviewHtml includes Correct Transaction modal (hidden by default with modal-card) and VOIDED audit badge', () => {
+    expect(overviewHtml).toContain('id="correctTransactionModal" class="modal-overlay" style="display: none;"');
+    expect(overviewHtml).toContain('class="modal-card" style="max-width: 560px;"');
     expect(overviewHtml).toContain('VOIDED');
   });
 });
