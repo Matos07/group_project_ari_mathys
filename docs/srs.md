@@ -2,7 +2,7 @@
 
 **Course:** CPE 334, Semester 1/2026 | **Theme:** 7 - Personal Money and Expense Logging System
 **Team:** Ari CLEMENT--KOKKONEN - 69540460006 and Mathys PORTERAT - 69650460017 | **Repository:** : https://github.com/Matos07/group_project_ari_mathys
-**Document version:** v0.2 (Sprint 2 + Sprint 3 progress) - 2026-12-04
+**Document version:** v1.0 (Final Release — Sprints 1–3 Complete) - 2026-12-10
 **Related documents:** `docs/decisions.md`, `docs/features.md`, `docs/traceability.md`, `docs/sprints/plan.md`
 
 ## 1. Stakeholder problem and context

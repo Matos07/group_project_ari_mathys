@@ -1,12 +1,12 @@
 # Requirements Traceability Matrix
 
-**Version:** v0.2 (Sprint 2 Completion & Sprint 3 Progress) — 2026-12-04  
+**Version:** v1.0.0-rc (Sprint 3 Completion & Final Delivery Baseline) — 2026-12-10  
 This matrix maps every baseline FR, BR, and NFR from `docs/srs.md` through:
 `Requirement -> Feature/Responsibility -> Sprint -> AC / NFR Verification -> Planned Test -> Actual File / Test -> Result & Version`.
 
 ## Status Legend
-- **Passed (`<version>`):** Implemented and verified by executed, passing automated tests in CI.
-- **Planned (Sprint 3 by 13 Dec):** Contract/AC/STS written in `docs/sprints/sprint-3/`; implementation and test execution scheduled for Sprint 3.
+- **Passed (`<version>`):** Implemented and verified by executed, passing automated tests in CI (`CI & Docker Build / test-and-docker`).
+- **Pending Final Gate (`S3-07` / `S3-08`):** Release tagging (`v1.0.0` on `main`), GCP Cloud Run deployment verification, independent UAT re-test, 4-minute demo video, and self-contained Final Delivery PDF.
 
 ---
 
@@ -25,7 +25,7 @@ This matrix maps every baseline FR, BR, and NFR from `docs/srs.md` through:
 | FR-09 | Create account across 5 types & subtypes | F-08 | 2 | AC-F08-01..03 | TEST-F08-01..03 | `tests/accounts/accountManagement.test.ts` (`TEST-F08-01..03`) | Passed (`v0.2.0-sprint2`) |
 | FR-10 | Rename or archive account (archived blocked in new tx) | F-08 | 2 | AC-F08-04..06 | TEST-F08-04..06 | `tests/accounts/accountManagement.test.ts` (`TEST-F08-04..06`) | Passed (`v0.2.0-sprint2`) |
 | FR-11 | Record dated opening balance | F-04 | 1 | AC-F04-01 | TEST-F04-01 | `tests/transactions/openingBalance.test.ts` (`TEST-F04-01`) | Passed (`v0.1.1-sprint1-fix`) |
-| FR-12 | Modify existing opening balance with audit history | F-13 | 3 | AC-F13-01..03 | TEST-F13-01..03 | *Not yet implemented* (`docs/sprints/sprint-3/f-13-opening-balance-management.md`) | **Planned (Sprint 3 by 13 Dec)** |
+| FR-12 | Modify existing opening balance with audit history | F-13 | 3 | AC-F13-01..03 | TEST-F13-01..03 | `tests/transactions/openingBalanceManagement.test.ts` (`TEST-F13-01..03`, `TEST-F13-UI`) | Passed (`sprint-3-staging` / PR #112) |
 | FR-13 | Receive money with income allocations | F-05 | 1 | AC-F05-01, AC-F05-02 | TEST-F05-01, TEST-F05-02 | `tests/transactions/receipt.test.ts` (`TEST-F05-01`, `TEST-F05-02`) | Passed (`v0.1.1-sprint1-fix`) |
 | FR-14 | Payment/charge with expense allocations | F-06 | 1 | AC-F06-01 | TEST-F06-01 | `tests/transactions/payment.test.ts` (`TEST-F06-01`) | Passed (`v0.1.1-sprint1-fix`) |
 | FR-15 | Allocate payment to repay loan taken | F-06 | 1 | AC-F06-02 | TEST-F06-02 | `tests/transactions/payment.test.ts` (`TEST-F06-02`) | Passed (`v0.1.1-sprint1-fix`) |
@@ -36,12 +36,12 @@ This matrix maps every baseline FR, BR, and NFR from `docs/srs.md` through:
 | FR-20 | Correct transaction with void/replace audit trail | F-12 | 2 | AC-F12-01..05 | TEST-F12-01..05 | `tests/transactions/corrections.test.ts` (`TEST-F12-01..05`, `TEST-F12-UI`) | Passed (`v0.2.0-sprint2`) |
 | FR-21 | View paginated newest-first history with lines | F-07 | 1 | AC-F07-01, AC-F07-02 | TEST-F07-01, TEST-F07-02 | `tests/transactions/historyAndSummary.test.ts` (`TEST-F07-01`, `TEST-F07-02`) | Passed (`v0.1.1-sprint1-fix`) |
 | FR-22 | View total income & expenses for a period | F-07 | 1 | AC-F07-03..05 | TEST-F07-03..05 | `tests/transactions/historyAndSummary.test.ts` + `tests/regression/def75_summary_date_range_error.test.ts` | Passed (`v0.1.1-sprint1-fix`) |
-| FR-23 | Search & filter transactions (date, account, amount, text) | F-14 | 3 | AC-F14-01..04 | TEST-F14-01..04 | `tests/transactions/searchFilter.test.ts` | Passed (`v0.2.0-sprint2` Sprint 3 progress) |
-| FR-24 | View spending per expense category for a period | F-16 | 3 | AC-F16-01..03 | TEST-F16-01..03 | *Not yet implemented* (`docs/sprints/sprint-3/f-16-category-spending.md`) | **Planned (Sprint 3 by 13 Dec)** |
-| FR-25 | View reports (monthly income/expense/net & loans) | F-17 | 3 | AC-F17-01..03 | TEST-F17-01..03 | *Not yet implemented* (`docs/sprints/sprint-3/f-17-reports.md`) | **Planned (Sprint 3 by 13 Dec)** |
-| FR-26 | Mark and unmark favorite transaction | F-15 | 3 | AC-F15-01 | TEST-F15-01 | *Not yet implemented* (`docs/sprints/sprint-3/f-15-favorites-duplication.md`) | **Planned (Sprint 3 by 13 Dec)** |
-| FR-27 | List favorite transactions | F-15 | 3 | AC-F15-01 | TEST-F15-01 | *Not yet implemented* (`docs/sprints/sprint-3/f-15-favorites-duplication.md`) | **Planned (Sprint 3 by 13 Dec)** |
-| FR-28 | Duplicate transaction into unsaved editable form | F-15 | 3 | AC-F15-02 | TEST-F15-02 | *Not yet implemented* (`docs/sprints/sprint-3/f-15-favorites-duplication.md`) | **Planned (Sprint 3 by 13 Dec)** |
+| FR-23 | Search & filter transactions (date, account, amount, text) | F-14 | 3 | AC-F14-01..04 | TEST-F14-01..04 | `tests/transactions/searchFilter.test.ts` (`TEST-F14-01..04`) | Passed (`v0.2.0-sprint2` / PR #106) |
+| FR-24 | View spending per expense category for a period | F-16 | 3 | AC-F16-01..03 | TEST-F16-01..03 | `tests/transactions/categorySpending.test.ts` (`TEST-F16-01..04`, `TEST-F16-UI`) | Passed (`sprint-3-staging` / PR #125) |
+| FR-25 | View reports (monthly income/expense/net & loans) | F-17 | 3 | AC-F17-01..03 | TEST-F17-01..03 | `tests/reports/reports.test.ts` (`TEST-F17-01..03`) | Passed (`sprint-3-staging` / PR #124) |
+| FR-26 | Mark and unmark favorite transaction | F-15 | 3 | AC-F15-01 | TEST-F15-01 | `tests/transactions/favoritesAndDuplication.test.ts` (`TEST-F15-01`) | Passed (`sprint-3-staging` / PR #123) |
+| FR-27 | List favorite transactions | F-15 | 3 | AC-F15-01 | TEST-F15-01 | `tests/transactions/favoritesAndDuplication.test.ts` (`TEST-F15-01`) | Passed (`sprint-3-staging` / PR #123) |
+| FR-28 | Duplicate transaction into unsaved editable form | F-15 | 3 | AC-F15-02 | TEST-F15-02 | `tests/transactions/favoritesAndDuplication.test.ts` (`TEST-F15-02`) | Passed (`sprint-3-staging` / PR #123) |
 
 ---
 
@@ -68,7 +68,7 @@ This matrix maps every baseline FR, BR, and NFR from `docs/srs.md` through:
 | BR-17 | Disabled user blocked from login & sessions revoked | F-01, F-02 | 1 | TEST-F01-04, TEST-F02-04 | `tests/auth/auth.test.ts`, `tests/admin/admin.test.ts` | Passed (`v0.1.0-sprint1`) |
 | BR-18 | Admin cannot disable self or last active admin | F-02 | 1 | TEST-F02-05, TEST-F02-06 | `tests/admin/admin.test.ts` | Passed (`v0.1.0-sprint1`) |
 | BR-19 | Sprint 2 corrections keep original & link replacement | F-12 | 2 | TEST-F12-01..03 | `tests/transactions/corrections.test.ts` | Passed (`v0.2.0-sprint2`) |
-| BR-20 | Favorites private; duplication creates unsaved draft | F-15 | 3 | TEST-F15-01..03 | *Not yet implemented* (`docs/sprints/sprint-3/f-15-favorites-duplication.md`) | **Planned (Sprint 3 by 13 Dec)** |
+| BR-20 | Favorites private; duplication creates unsaved draft | F-15 | 3 | TEST-F15-01..03 | `tests/transactions/favoritesAndDuplication.test.ts` (`TEST-F15-01..03`) | Passed (`sprint-3-staging` / PR #123) |
 | BR-21 | Generic login failure message | F-01 | 1 | TEST-F01-02, TEST-F01-03 | `tests/auth/auth.test.ts` | Passed (`v0.1.0-sprint1`) |
 
 ---
@@ -86,19 +86,19 @@ This matrix maps every baseline FR, BR, and NFR from `docs/srs.md` through:
 | NFR-07 | Data survives restart & Cloud Run redeployment | 1 & L5 | Persistence test & Cloud Run check | `tests/platform/persistence.test.ts` + Lab 5 Cloud SQL check | Passed (`v0.1.0-sprint1`) |
 | NFR-08 | Safe error envelopes (no stack traces/SQL) | 1 | API error envelope tests | `tests/platform/errorEnvelope.test.ts` | Passed (`v0.1.0-sprint1`) |
 | NFR-09 | Ledger domain module >= 80% line coverage | 1 | Vitest coverage report | `tests/domain/ledger.test.ts` (23/23 passing) | Passed (`v0.1.0-sprint1`) |
-| NFR-10 | Validation, loading, empty, error states & 360px layout | 1 & 3 | UI checks on S1 screens; full pass in S3 | S1 screens verified (`v0.1.1-sprint1-fix`); full S2/S3 pass **Planned (Sprint 3 by 13 Dec)** | Partial (`S1 Passed; S2/S3 Planned`) |
-| NFR-11 | History & summary p95 <= 500 ms at 5,000 transactions | 3 | Benchmark script (`TEST-HR01-01`) | *Not yet executed* (`docs/sprints/sprint-3/hr-01-hardening.md`) | **Planned (Sprint 3 by 13 Dec)** |
+| NFR-10 | Validation, loading, empty, error states & 360px layout | 1 & 3 | UI checks across S1–S3 screens & 360px responsive audit | `tests/platform/hardening.test.ts` (`TEST-HR01-02`) + UI tests | Passed (`sprint-3-staging` / PR #126) |
+| NFR-11 | History & summary p95 <= 500 ms at 5,000 transactions | 3 | Benchmark script (`TEST-HR01-01`) | `tests/platform/hardening.test.ts` (`TEST-HR01-01`) + `scripts/benchmark_nfr11.ts` | Passed (`sprint-3-staging` / PR #126) |
 | NFR-12 | Env-only config, no committed secrets | 1 | `.env.example` & repo review | `.env.example` & CI | Passed (`v0.1.0-sprint1`) |
 | NFR-13 | Two concurrent payments cannot overdraw Cash | 2 | Concurrency integration test | `tests/transactions/concurrency.test.ts` (`TEST-NFR13-01`) | Passed (`v0.2.0-sprint2`) |
 
 ---
 
-## 4. Explicit Coverage Gaps & Remaining Plan (By 13 December 2026)
+## 4. Final Release Readiness & Remaining Delivery Gates (By 13 December 2026)
 
-| Feature / Defect | Current Status | Remaining Action | Owner & Target |
+All functional (`FR-01`..`FR-28`), business-rule (`BR-01`..`BR-21`), and non-functional (`NFR-01`..`NFR-13`) baseline requirements are implemented and verified in CI (`CI & Docker Build / test-and-docker`) on `sprint-3-staging`.
+
+| Activity / Gate | Current Status | Remaining Action | Owner & Target |
 |---|---|---|---|
-| **F-13** (`FR-12`) | Contract ready (`docs/sprints/sprint-3/f-13-opening-balance-management.md`); `POST /api/transactions/:id/correct` backend already supports `OPENING_BALANCE` | Add dedicated `F-13` tests (`TEST-F13-01..03`) and "Edit Opening Balance" UI modal trigger | Ari (`ciiraak`); 2026-12-08 |
-| **F-15** (`FR-26..28`, `BR-20`) | Contract ready (`docs/sprints/sprint-3/f-15-favorites-duplication.md`) | Add `isFavorite` migration, `/favorite` & `/duplicate` endpoints, UI controls, and `TEST-F15-01..03` | Mathys (`Matos07`); 2026-12-09 |
-| **F-16** (`FR-24`) | Contract ready (`docs/sprints/sprint-3/f-16-category-spending.md`) | Implement `GET /api/summary/categories`, UI panel, and `TEST-F16-01..03` | Ari (`ciiraak`); 2026-12-10 |
-| **F-17** (`FR-25`) | Contract ready (`docs/sprints/sprint-3/f-17-reports.md`) | Implement `/api/reports/monthly` & `/api/reports/loans`, UI tables, and `TEST-F17-01..03` | Mathys (`Matos07`); 2026-12-11 |
-| **HR-01** (`NFR-10`, `NFR-11`) | Contract ready (`docs/sprints/sprint-3/hr-01-hardening.md`) | Run 5,000-tx p95 benchmark (`TEST-HR01-01`), full 360px UI audit (`TEST-HR01-02`), final regression, UAT re-test, video, and `v1.0.0` release | Ari & Mathys (Pair); 2026-12-13 |
+| **S3-06** Final Documentation | In progress on `docs/s3-06-final-docs` | Ari (`ciiraak`) to finalize `docs/srs.md`, `docs/system-sds.md`, `docs/features.md`; mutual review & merge to `sprint-3-staging` | Ari & Mathys; 2026-12-10 |
+| **S3-07** Final Release & GCP Deploy | Pending `S3-06` merge | Open release PR `sprint-3-staging -> main`, tag `v1.0.0`, verify Cloud Run deployment, run final regression & independent UAT re-test | Ari (`ciiraak`) & Mathys (`Matos07`); 2026-12-12 |
+| **S3-08** Final PDF & Demo Video | Pending `S3-07` release | Record 4-minute joint demo video (YouTube link) and compile self-contained Final Delivery PDF | Ari & Mathys (Pair); 2026-12-13 |
