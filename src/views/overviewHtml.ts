@@ -600,6 +600,52 @@ export const overviewHtml = `<!DOCTYPE html>
           </div>
         </div>
       </div>
+
+      <!-- Financial Reports Section (F-17, FR-25, BR-05, BR-06, NFR-10) -->
+      <div id="reportsSection" style="margin-top: 2rem; margin-bottom: 3rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div>
+            <h2 class="section-title" style="margin: 0;">Financial Reports</h2>
+            <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.15rem;">Monthly income, expense &amp; net breakdown and outstanding loan positions</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <label for="reportYearInput" style="font-size: 0.8rem; color: #475569; font-weight: 500;">Year:</label>
+            <input type="number" id="reportYearInput" min="1900" max="2100" style="width: 85px; padding: 0.25rem 0.45rem; font-size: 0.8rem; border-radius: 4px; border: 1px solid #cbd5e1;" />
+            <button type="button" class="btn-primary" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" onclick="fetchReports()">Load Report</button>
+          </div>
+        </div>
+
+        <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; overflow-x: auto; margin-bottom: 1.5rem;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+            <thead>
+              <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-weight: 600;">
+                <th style="padding: 0.65rem 1rem;">Month</th>
+                <th style="padding: 0.65rem 1rem; text-align: right;">Income</th>
+                <th style="padding: 0.65rem 1rem; text-align: right;">Expense</th>
+                <th style="padding: 0.65rem 1rem; text-align: right;">Net Savings</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyReportTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="loansReportSection" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+          <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; padding: 1rem;">
+            <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Loans Taken &amp; Credit Cards (Debt)</h3>
+            <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">Total Debt: <strong id="reportTotalDebt">฿0.00</strong></p>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+              <tbody id="loansTakenReportBody"></tbody>
+            </table>
+          </div>
+          <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; padding: 1rem;">
+            <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Loans Given (Owed to You)</h3>
+            <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">Total Owed: <strong id="reportTotalOwed">฿0.00</strong></p>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+              <tbody id="loansGivenReportBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1021,7 +1067,7 @@ export const overviewHtml = `<!DOCTYPE html>
         const data = await res.json();
         globalAccounts = data.accounts || [];
         renderOverview(data);
-        await Promise.all([fetchSummary(), fetchHistory()]);
+        await Promise.all([fetchSummary(), fetchHistory(), fetchReports()]);
 
         loading.style.display = 'none';
         content.style.display = 'block';
@@ -1368,6 +1414,63 @@ export const overviewHtml = `<!DOCTYPE html>
     function changeHistoryPageSize(newSize) {
       currentHistoryPageSize = parseInt(newSize, 10) || 20;
       fetchHistory(1);
+    }
+
+    /* Financial Reports Logic (F-17, FR-25) */
+    async function fetchReports() {
+      const yearInput = document.getElementById('reportYearInput');
+      if (yearInput && !yearInput.value) {
+        yearInput.value = String(new Date().getFullYear());
+      }
+      const year = yearInput ? yearInput.value : String(new Date().getFullYear());
+
+      try {
+        const [monthlyRes, loansRes] = await Promise.all([
+          fetch('/api/reports/monthly?year=' + encodeURIComponent(year), { credentials: 'include' }),
+          fetch('/api/reports/loans', { credentials: 'include' })
+        ]);
+
+        if (monthlyRes.ok) {
+          const monthlyData = await monthlyRes.json();
+          const tbody = document.getElementById('monthlyReportTableBody');
+          if (tbody) {
+            tbody.innerHTML = (monthlyData.months || [])
+              .map(m => \`
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.55rem 1rem; font-weight: 500; color: #1e293b;">\${m.month}</td>
+                  <td style="padding: 0.55rem 1rem; text-align: right; color: #059669;">\${m.incomeFormatted}</td>
+                  <td style="padding: 0.55rem 1rem; text-align: right; color: #dc2626;">\${m.expenseFormatted}</td>
+                  <td style="padding: 0.55rem 1rem; text-align: right; font-weight: 600; color: \${m.netMinor < 0 ? '#dc2626' : '#1d4ed8'};">\${m.netFormatted}</td>
+                </tr>
+              \`)
+              .join('');
+          }
+        }
+
+        if (loansRes.ok) {
+          const loansData = await loansRes.json();
+          const debtTotalEl = document.getElementById('reportTotalDebt');
+          const owedTotalEl = document.getElementById('reportTotalOwed');
+          if (debtTotalEl) debtTotalEl.textContent = loansData.totalDebtFormatted;
+          if (owedTotalEl) owedTotalEl.textContent = loansData.totalOwedFormatted;
+
+          const takenBody = document.getElementById('loansTakenReportBody');
+          if (takenBody) {
+            takenBody.innerHTML = (loansData.loansTaken || [])
+              .map(a => \`<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 0.4rem 0;">\${a.name}</td><td style="padding: 0.4rem 0; text-align: right; font-weight: 600; color: #dc2626;">\${a.balanceFormatted}</td></tr>\`)
+              .join('');
+          }
+
+          const givenBody = document.getElementById('loansGivenReportBody');
+          if (givenBody) {
+            givenBody.innerHTML = (loansData.loansGiven || [])
+              .map(a => \`<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 0.4rem 0;">\${a.name}</td><td style="padding: 0.4rem 0; text-align: right; font-weight: 600; color: #1d4ed8;">\${a.balanceFormatted}</td></tr>\`)
+              .join('');
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch reports', err);
+      }
     }
 
     /* Modal & Positive Satang Validation Logic */
