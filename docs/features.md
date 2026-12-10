@@ -1,6 +1,6 @@
 # Feature inventory - Personal Money and Expense Logging System
 
-**Version:** v0.2 (Sprint 2 complete + F-14 Sprint 3 progress) - 2026-12-04
+**Version:** v1.0 (Final Release — Sprints 1–3 Complete) - 2026-12-10
 
 Features carry the IDs `F-xx`. `SR-xx` and `HR-xx` are named system responsibilities used for cross-cutting requirements.
 Engineering contracts live in `docs/sprints/sprint-1/`, `docs/sprints/sprint-2/`, and `docs/sprints/sprint-3/`.
@@ -21,12 +21,12 @@ Engineering contracts live in `docs/sprints/sprint-1/`, `docs/sprints/sprint-2/`
 | F-10 | Borrowing (new loan taken) | Receipt line allocated to a Loan Taken account, increasing the debt. | FR-18 | F-05, F-08 | 2 | Complete (`S2-05`) |
 | F-11 | Transfers between cash/bank accounts | Payment line to another cash/bank account and receipt line from another cash/bank account. | FR-19 | F-05, F-06, F-08 | 2 | Complete (`S2-06`) |
 | F-12 | Transaction corrections with audit trail | Correct a transaction by voiding it and recording a linked replacement; originals stay visible. | FR-20, BR-19 | F-07, F-09, F-10, F-11 | 2 | Complete (`S2-07`) |
-| F-13 | Opening balance management | Edit an existing opening balance with audit history. | FR-12 | F-04, F-12 | 3 | Planned (Contract ready) |
-| F-14 | Search and filter transactions | Filter history by date range, account, amount range and text. | FR-23 | F-07 | 3 | Implemented & Tested (`S2-08`) |
-| F-15 | Favorites and duplication | Mark/unmark favorites, list favorites, duplicate into a new editable unsaved form. | FR-26, FR-27, FR-28, BR-20 | F-07 | 3 | Planned (Contract ready) |
-| F-16 | Category spending summary | Spending per expense account for a period. | FR-24, NFR-11 | F-07 | 3 | Planned (Contract ready) |
-| F-17 | Reports | Monthly income/expense/net and outstanding-loans reports. | FR-25 | F-07, F-16 | 3 | Planned (Contract ready) |
-| HR-01 | Product hardening (system responsibility) | Performance, usability (UI states, responsive), failure handling and regression pass over the whole product. | NFR-10, NFR-11 | F-17 | 3 | Planned (Contract ready) |
+| F-13 | Opening balance management | Edit an existing opening balance with audit history. | FR-12 | F-04, F-12 | 3 | Complete (`S3-01` / PR `#112`) |
+| F-14 | Search and filter transactions | Filter history by date range, account, amount range and text. | FR-23 | F-07 | 3 | Complete (`S2-08` / PR `#106`) |
+| F-15 | Favorites and duplication | Mark/unmark favorites, list favorites, duplicate into a new editable unsaved form. | FR-26, FR-27, FR-28, BR-20 | F-07 | 3 | Complete (`S3-02` / PR `#123`) |
+| F-16 | Category spending summary | Spending per expense account for a period. | FR-24, NFR-11 | F-07 | 3 | Complete (`S3-03` / PR `#125`) |
+| F-17 | Reports | Monthly income/expense/net and outstanding-loans reports. | FR-25 | F-07, F-16 | 3 | Complete (`S3-04` / PR `#124`) |
+| HR-01 | Product hardening (system responsibility) | Performance, usability (UI states, responsive), failure handling and regression pass over the whole product. | NFR-10, NFR-11 | F-17 | 3 | Complete (`S3-05` / PR `#126`) |
 
 ## Sprint 1 vertical slice
 

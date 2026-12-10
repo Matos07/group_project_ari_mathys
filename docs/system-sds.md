@@ -2,9 +2,9 @@
 ## Personal Money and Expense Logging System
 
 **Course:** CPE 334 Software Engineering | Semester 1/2026  
-**Document Version:** v2.0 (Sprint 2 Baseline) — 2026-12-04  
-**Status:** Updated for Sprint 2 (`F-08`–`F-12`, `NFR-13`) and Sprint 3 progress (`F-14`)  
-**Traceability:** Implements baseline requirements in `docs/srs.md` and aligns with `docs/decisions.md` (D-01 to D-27).
+**Document Version:** v3.0 (Final Release Baseline — Sprints 1–3) — 2026-12-10  
+**Status:** Final Released Architecture (`F-01`–`F-17`, `SR-01`, `SR-02`, `HR-01`)  
+**Traceability:** Implements all baseline requirements in `docs/srs.md` and aligns with `docs/decisions.md` (D-01 to D-27).
 
 ---
 
@@ -116,6 +116,7 @@ erDiagram
         int totalMinor "positive integer satang"
         string transactionDate "YYYY-MM-DD in Asia/Bangkok"
         string description
+        boolean isFavorite "default false (F-15)"
         datetime createdAt
         datetime voidedAt "nullable (F-12)"
         string replacedById FK "nullable unique self-ref (F-12)"
@@ -273,7 +274,7 @@ PORT=3000
 NODE_ENV=development
 
 # Database
-DATABASE_URL="file:./dev.db"
+DATABASE_URL="postgresql://moneylogger:moneylogger_secret@localhost:5432/moneylogger?schema=public"
 
 # Security & Sessions
 SESSION_SECRET="change-this-to-a-secure-random-string-in-production"
@@ -284,11 +285,11 @@ SEED_PASSWORD="ChangeMeInLocalTesting123!"
 *Rule:* No real credentials, production secrets, or private keys are ever committed into Git.
 
 ### 4.2 Seed and Setup Reproducibility ([NFR-06](file:///c:/Users/aricl/OneDrive/Bureau/KMUTT_classes/swe/project/group_project_ari_mathys/docs/srs.md#L174))
-A fresh checkout must configure, migrate, seed, and run in 5 documented commands:
+A fresh checkout configures, migrates, seeds, and tests in 5 documented commands (or 1-command `docker compose up --build` for full local deployment):
 ```bash
-npm install
+npm ci
 cp .env.example .env
-npx prisma migrate dev --name init
+npx prisma migrate deploy
 npm run seed
 npm test
 ```
