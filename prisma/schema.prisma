@@ -82,6 +82,7 @@ model Transaction {
   totalMinor      Int
   transactionDate     String
   description         String           @default("")
+  isFavorite          Boolean          @default(false)
   createdAt           DateTime         @default(now())
   voidedAt            DateTime?
   replacedById        String?          @unique

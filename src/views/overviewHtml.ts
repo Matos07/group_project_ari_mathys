@@ -511,6 +511,22 @@ export const overviewHtml = `<!DOCTYPE html>
             <div id="summaryNet" class="card-amount net">฿0.00</div>
           </div>
         </div>
+
+        <!-- Category Spending Breakdown (F-16, FR-24) -->
+        <div id="categorySpendingSection" style="margin-top: 1rem; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; padding: 1rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Category Spending Breakdown</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid #e2e8f0; color: #475569; text-align: left;">
+                <th style="padding: 0.4rem 0.5rem;">Expense Category</th>
+                <th style="padding: 0.4rem 0.5rem; text-align: right;">Spent</th>
+              </tr>
+            </thead>
+            <tbody id="categorySpendingBody">
+              <tr><td colspan="2" style="padding: 0.6rem 0.5rem; color: #64748b;">No expenses in this period.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Transaction History Section (F-07, FR-21, BR-10, NFR-10) -->
@@ -557,6 +573,10 @@ export const overviewHtml = `<!DOCTYPE html>
           <div style="flex: 1; min-width: 150px;">
             <label for="historyFilterQ" style="display: block; font-size: 0.75rem; color: #475569;">Search</label>
             <input type="text" id="historyFilterQ" placeholder="Description or memo..." style="width: 100%; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.35rem; padding-bottom: 0.25rem;">
+            <input type="checkbox" id="historyFilterFavorites" onchange="applyHistoryFilters()" />
+            <label for="historyFilterFavorites" style="font-size: 0.8rem; color: #475569; cursor: pointer;">Favorites only</label>
           </div>
           <div style="display: flex; gap: 0.4rem;">
             <button type="button" class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="applyHistoryFilters()">Apply</button>
@@ -1193,6 +1213,40 @@ export const overviewHtml = `<!DOCTYPE html>
             netEl.className = 'card-amount net';
           }
         }
+
+        // Fetch Category Spending Breakdown (F-16)
+        let catUrl = '/api/summary/categories';
+        const catParams = new URLSearchParams();
+        if (currentSummaryFrom) catParams.append('from', currentSummaryFrom);
+        if (currentSummaryTo) catParams.append('to', currentSummaryTo);
+        const catQs = catParams.toString();
+        if (catQs) catUrl += '?' + catQs;
+
+        const catRes = await fetch(catUrl, { credentials: 'include' });
+        const catBody = document.getElementById('categorySpendingBody');
+        if (catRes.ok && catBody) {
+          const catData = await catRes.json();
+          if (!catData.categories || catData.categories.length === 0) {
+            catBody.innerHTML = '<tr><td colspan="2" style="padding: 0.6rem 0.5rem; color: #64748b;">No expenses in this period.</td></tr>';
+          } else {
+            catBody.innerHTML = '';
+            catData.categories.forEach(c => {
+              const row = document.createElement('tr');
+              row.style.borderBottom = '1px solid #f1f5f9';
+              const nameTd = document.createElement('td');
+              nameTd.style.padding = '0.45rem 0.5rem';
+              nameTd.textContent = c.name;
+              const amtTd = document.createElement('td');
+              amtTd.style.padding = '0.45rem 0.5rem';
+              amtTd.style.textAlign = 'right';
+              amtTd.style.fontWeight = '600';
+              amtTd.textContent = c.formatted;
+              row.appendChild(nameTd);
+              row.appendChild(amtTd);
+              catBody.appendChild(row);
+            });
+          }
+        }
       } catch (err) {
         console.error('Failed to fetch period summary', err);
       }
@@ -1229,6 +1283,8 @@ export const overviewHtml = `<!DOCTYPE html>
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      const favCb = document.getElementById('historyFilterFavorites');
+      if (favCb) favCb.checked = false;
       fetchHistory(1);
     }
 
@@ -1257,12 +1313,14 @@ export const overviewHtml = `<!DOCTYPE html>
         const fMin = document.getElementById('historyFilterMinBaht')?.value;
         const fMax = document.getElementById('historyFilterMaxBaht')?.value;
         const fQ = document.getElementById('historyFilterQ')?.value?.trim();
+        const fFav = document.getElementById('historyFilterFavorites')?.checked;
         if (fFrom) params.set('fromDate', fFrom);
         if (fTo) params.set('toDate', fTo);
         if (fAcc) params.set('accountId', fAcc);
         if (fMin !== undefined && fMin !== '') params.set('minAmountMinor', String(Math.round(parseFloat(fMin) * 100)));
         if (fMax !== undefined && fMax !== '') params.set('maxAmountMinor', String(Math.round(parseFloat(fMax) * 100)));
         if (fQ) params.set('q', fQ);
+        if (fFav) params.set('favoritesOnly', 'true');
 
         const res = await fetch(\`/api/transactions?\${params.toString()}\`, {
           credentials: 'include'
@@ -1318,9 +1376,15 @@ export const overviewHtml = `<!DOCTYPE html>
             : tx.replacesId
               ? '<span class="badge-status" style="background:#dbeafe;color:#1d4ed8;margin-left:0.35rem;">CORRECTED</span>'
               : '';
+          const favLabel = tx.isFavorite ? '★' : '☆';
+          const favColor = tx.isFavorite ? '#d97706' : '#94a3b8';
+          const favBtn = \`<button type="button" class="btn-sm" style="margin-left:0.35rem;color:\${favColor};" title="\${tx.isFavorite ? 'Unmark favorite' : 'Mark favorite'}" onclick="toggleFavoriteTransaction('\${tx.id}', \${!tx.isFavorite})">\${favLabel}</button>\`;
+          const dupBtn = tx.kind === 'RECEIPT' || tx.kind === 'PAYMENT'
+            ? \`<button type="button" class="btn-sm" style="margin-left:0.35rem;" onclick="duplicateTransaction('\${tx.id}')">Duplicate</button>\`
+            : '';
           const correctBtn = isVoided
             ? ''
-            : \` <button type="button" class="btn-sm" style="margin-left:0.5rem;" onclick="openCorrectTransactionModal('\${tx.id}')">Correct</button>\`;
+            : \` <button type="button" class="btn-sm" style="margin-left:0.35rem;" onclick="openCorrectTransactionModal('\${tx.id}')">Correct</button>\`;
 
           tr.innerHTML = \`
             <td style="padding: 0.75rem 1rem; text-align: center; \${cursorStyle}" onclick="\${hasAllocations ? \`toggleAllocations('\${tx.id}')\` : ''}">
@@ -1333,7 +1397,7 @@ export const overviewHtml = `<!DOCTYPE html>
             <td style="padding: 0.75rem 1rem; color: #334155; font-weight: 500;">\${tx.mainAccountName}</td>
             <td style="padding: 0.75rem 1rem; color: #64748b;">\${tx.description || '-'}</td>
             <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 700; color: \${amountColor};">
-              \${tx.totalFormatted}\${correctBtn}
+              \${tx.totalFormatted}\${favBtn}\${dupBtn}\${correctBtn}
             </td>
           \`;
 
@@ -1470,6 +1534,56 @@ export const overviewHtml = `<!DOCTYPE html>
         }
       } catch (err) {
         console.error('Failed to fetch reports', err);
+    async function toggleFavoriteTransaction(txId, nextFavorite) {
+      const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/favorite', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ isFavorite: Boolean(nextFavorite) })
+      });
+      if (res.ok) {
+        await fetchHistory(currentHistoryPage);
+      }
+    }
+
+    async function duplicateTransaction(txId) {
+      const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/duplicate', {
+        credentials: 'include'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const draft = data.draft;
+      if (!draft) return;
+
+      const totalBaht = (draft.totalMinor / 100).toFixed(2);
+      if (draft.kind === 'RECEIPT') {
+        openReceiveMoneyModal();
+        document.getElementById('receiptMainAccountSelect').value = draft.mainAccountId;
+        handleReceiptMainAccountChange();
+        document.getElementById('receiptTotalBaht').value = totalBaht;
+        handleReceiptTotalInput(totalBaht);
+        document.getElementById('receiptDate').value = draft.transactionDate;
+        document.getElementById('receiptDescription').value = draft.description || '';
+        const container = document.getElementById('allocationsContainer');
+        container.innerHTML = '';
+        (draft.allocations || []).forEach(line => {
+          addAllocationRow(line.targetAccountId, (line.amountMinor / 100).toFixed(2), line.memo || '');
+        });
+        updateAllocationSum();
+      } else if (draft.kind === 'PAYMENT') {
+        openPaymentModal();
+        document.getElementById('paymentMainAccountSelect').value = draft.mainAccountId;
+        handlePaymentSourceChange();
+        document.getElementById('paymentTotalBaht').value = totalBaht;
+        handlePaymentTotalInput(totalBaht);
+        document.getElementById('paymentDate').value = draft.transactionDate;
+        document.getElementById('paymentDescription').value = draft.description || '';
+        const container = document.getElementById('paymentAllocationsContainer');
+        container.innerHTML = '';
+        (draft.allocations || []).forEach(line => {
+          addPaymentAllocationRow(line.targetAccountId, (line.amountMinor / 100).toFixed(2), line.memo || '');
+        });
+        updatePaymentAllocationSum();
       }
     }
 

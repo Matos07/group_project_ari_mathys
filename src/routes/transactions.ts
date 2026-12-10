@@ -756,7 +756,13 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
         ? String(q).trim().toLowerCase()
         : undefined;
 
+    const favoritesOnly = req.query.favoritesOnly === 'true';
+
     const where: Prisma.TransactionWhereInput = { userId };
+
+    if (favoritesOnly) {
+      where.isFavorite = true;
+    }
 
     if (fromStr || toStr) {
       where.transactionDate = {
@@ -838,6 +844,7 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
         totalFormatted: formatSatang(t.totalMinor),
         transactionDate: t.transactionDate,
         description: t.description,
+        isFavorite: t.isFavorite,
         createdAt: t.createdAt.toISOString(),
         voidedAt: t.voidedAt ? t.voidedAt.toISOString() : null,
         replacedById: t.replacedById ?? null,
@@ -858,6 +865,57 @@ transactionsRouter.get('/', async (req: Request, res: Response, next: NextFuncti
         totalCount,
         totalPages
       }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/transactions/favorites
+ * Lists all favorited transactions for the authenticated user (F-15, FR-27, BR-10, BR-20).
+ */
+transactionsRouter.get('/favorites', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const transactions = await prisma.transaction.findMany({
+      where: { userId, isFavorite: true },
+      include: {
+        mainAccount: true,
+        replacesTransaction: { select: { id: true } },
+        allocations: {
+          include: { targetAccount: true },
+          orderBy: { id: 'asc' }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    res.status(200).json({
+      transactions: transactions.map((t) => ({
+        id: t.id,
+        kind: t.kind,
+        mainAccountId: t.mainAccountId,
+        mainAccountName: t.mainAccount.name,
+        totalMinor: t.totalMinor,
+        totalFormatted: formatSatang(t.totalMinor),
+        transactionDate: t.transactionDate,
+        description: t.description,
+        isFavorite: t.isFavorite,
+        createdAt: t.createdAt.toISOString(),
+        voidedAt: t.voidedAt ? t.voidedAt.toISOString() : null,
+        replacedById: t.replacedById ?? null,
+        replacesId: t.replacesTransaction?.id ?? null,
+        allocations: t.allocations.map((line) => ({
+          id: line.id,
+          targetAccountId: line.targetAccountId,
+          targetAccountName: line.targetAccount.name,
+          targetAccountType: line.targetAccount.type,
+          amountMinor: line.amountMinor,
+          amountFormatted: formatSatang(line.amountMinor),
+          memo: line.memo
+        }))
+      }))
     });
   } catch (error) {
     next(error);
@@ -912,6 +970,7 @@ transactionsRouter.get('/:id', async (req: Request, res: Response, next: NextFun
         totalFormatted: formatSatang(transaction.totalMinor),
         transactionDate: transaction.transactionDate,
         description: transaction.description,
+        isFavorite: transaction.isFavorite,
         createdAt: transaction.createdAt.toISOString(),
         voidedAt: transaction.voidedAt ? transaction.voidedAt.toISOString() : null,
         replacedById: transaction.replacedById ?? null,
@@ -923,6 +982,113 @@ transactionsRouter.get('/:id', async (req: Request, res: Response, next: NextFun
           targetAccountType: line.targetAccount.type,
           amountMinor: line.amountMinor,
           amountFormatted: formatSatang(line.amountMinor),
+          memo: line.memo
+        }))
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * PATCH /api/transactions/:id/favorite
+ * Marks or unmarks an owned transaction as favorite (F-15, FR-26, BR-10, BR-20).
+ */
+transactionsRouter.patch('/:id/favorite', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const { id } = req.params;
+    const { isFavorite } = req.body ?? {};
+
+    if (typeof isFavorite !== 'boolean') {
+      res.status(400).json({
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'isFavorite must be a boolean'
+        }
+      });
+      return;
+    }
+
+    const existing = await prisma.transaction.findFirst({
+      where: { id, userId }
+    });
+
+    if (!existing) {
+      res.status(404).json({
+        error: {
+          code: 'TRANSACTION_NOT_FOUND',
+          message: 'Transaction not found'
+        }
+      });
+      return;
+    }
+
+    const updated = await prisma.transaction.update({
+      where: { id: existing.id },
+      data: { isFavorite }
+    });
+
+    res.status(200).json({
+      transaction: {
+        id: updated.id,
+        isFavorite: updated.isFavorite
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/transactions/:id/duplicate
+ * Returns an unsaved draft payload for duplicating an owned transaction (F-15, FR-28, BR-10, BR-20).
+ */
+transactionsRouter.get('/:id/duplicate', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const { id } = req.params;
+
+    const existing = await prisma.transaction.findFirst({
+      where: { id, userId },
+      include: {
+        allocations: {
+          orderBy: { id: 'asc' }
+        }
+      }
+    });
+
+    if (!existing) {
+      res.status(404).json({
+        error: {
+          code: 'TRANSACTION_NOT_FOUND',
+          message: 'Transaction not found'
+        }
+      });
+      return;
+    }
+
+    if (existing.kind === 'OPENING_BALANCE') {
+      res.status(422).json({
+        error: {
+          code: 'INVALID_OPERATION',
+          message: 'Opening balance transactions cannot be duplicated'
+        }
+      });
+      return;
+    }
+
+    res.status(200).json({
+      draft: {
+        kind: existing.kind,
+        mainAccountId: existing.mainAccountId,
+        totalMinor: existing.totalMinor,
+        transactionDate: new Date().toISOString().slice(0, 10),
+        description: existing.description,
+        allocations: existing.allocations.map((line) => ({
+          targetAccountId: line.targetAccountId,
+          amountMinor: line.amountMinor,
           memo: line.memo
         }))
       }
