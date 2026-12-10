@@ -109,6 +109,17 @@ export function validateTransaction(input: ValidateTransactionInput): Validation
       };
     }
 
+    if (input.mainAccountType === 'CASH') {
+      const currentCash = input.currentAccountBalances.get(input.mainAccountId) ?? 0;
+      if (currentCash + input.totalMinor < 0) {
+        return {
+          valid: false,
+          errorCode: 'OVERDRAFT_DISALLOWED',
+          errorMessage: 'Cash account balance cannot become negative'
+        };
+      }
+    }
+
     return { valid: true };
   }
 
