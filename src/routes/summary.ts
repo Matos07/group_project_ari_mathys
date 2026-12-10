@@ -3,6 +3,7 @@ import { prisma } from '../db/client.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import {
   calculateIncomeExpenseSummary,
+  calculateCategorySpendingSummary,
   RecordedTransaction,
   TransactionKind,
   AccountType
@@ -14,6 +15,69 @@ export const summaryRouter = Router();
 
 // Financial endpoints require role USER (BR-16, FR-04)
 summaryRouter.use(requireAuth, requireRole('USER'));
+
+function parseDateRange(
+  fromRaw: unknown,
+  toRaw: unknown,
+  fromField = 'fromDate',
+  toField = 'toDate'
+): { ok: true; fromStr?: string; toStr?: string } | { ok: false; code: string; message: string } {
+  let fromStr: string | undefined;
+  let toStr: string | undefined;
+
+  if (fromRaw !== undefined && fromRaw !== null && String(fromRaw).trim() !== '') {
+    fromStr = String(fromRaw).trim();
+    if (!isValidCalendarDate(fromStr)) {
+      return { ok: false, code: 'INVALID_DATE', message: `${fromField} must be a valid date in YYYY-MM-DD format` };
+    }
+  }
+
+  if (toRaw !== undefined && toRaw !== null && String(toRaw).trim() !== '') {
+    toStr = String(toRaw).trim();
+    if (!isValidCalendarDate(toStr)) {
+      return { ok: false, code: 'INVALID_DATE', message: `${toField} must be a valid date in YYYY-MM-DD format` };
+    }
+  }
+
+  if (fromStr && toStr && fromStr > toStr) {
+    return { ok: false, code: 'INVALID_DATE_RANGE', message: `${fromField} cannot be after ${toField}` };
+  }
+
+  return { ok: true, fromStr, toStr };
+}
+
+async function fetchUserRecordedTransactions(userId: string): Promise<RecordedTransaction[]> {
+  const transactions = await prisma.transaction.findMany({
+    where: { userId },
+    include: {
+      mainAccount: true,
+      allocations: { include: { targetAccount: true } }
+    },
+    orderBy: { createdAt: 'asc' }
+  });
+
+  return transactions.map((t) => ({
+    id: t.id,
+    kind: t.kind as TransactionKind,
+    mainAccountId: t.mainAccountId,
+    mainAccountType: t.mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
+    totalMinor: t.totalMinor,
+    transactionDate: t.transactionDate,
+    description: t.description,
+    voidedAt: t.voidedAt,
+    allocations: t.allocations.map((line) => ({
+      id: line.id,
+      targetAccountId: line.targetAccountId,
+      targetAccountType: line.targetAccount.type as AccountType,
+      targetAccount: {
+        type: line.targetAccount.type as AccountType,
+        name: line.targetAccount.name
+      },
+      amountMinor: line.amountMinor,
+      memo: line.memo
+    }))
+  }));
+}
 
 /**
  * GET /api/summary/income-expense
@@ -27,83 +91,18 @@ summaryRouter.get(
       const userId = req.user!.id;
       const { fromDate, toDate } = req.query;
 
-      // Validate date formats if provided (YYYY-MM-DD)
-      let fromStr: string | undefined;
-      let toStr: string | undefined;
-
-      if (fromDate !== undefined && fromDate !== null && String(fromDate).trim() !== '') {
-        fromStr = String(fromDate).trim();
-        if (!isValidCalendarDate(fromStr)) {
-          res.status(400).json({
-            error: {
-              code: 'INVALID_DATE',
-              message: 'fromDate must be a valid date in YYYY-MM-DD format'
-            }
-          });
-          return;
-        }
-      }
-
-      if (toDate !== undefined && toDate !== null && String(toDate).trim() !== '') {
-        toStr = String(toDate).trim();
-        if (!isValidCalendarDate(toStr)) {
-          res.status(400).json({
-            error: {
-              code: 'INVALID_DATE',
-              message: 'toDate must be a valid date in YYYY-MM-DD format'
-            }
-          });
-          return;
-        }
-      }
-
-      if (fromStr && toStr && fromStr > toStr) {
-        res.status(400).json({
-          error: {
-            code: 'INVALID_DATE_RANGE',
-            message: 'fromDate cannot be after toDate'
-          }
-        });
+      const parsed = parseDateRange(fromDate, toDate, 'fromDate', 'toDate');
+      if (!parsed.ok) {
+        res.status(400).json({ error: { code: parsed.code, message: parsed.message } });
         return;
       }
 
-      const transactions = await prisma.transaction.findMany({
-        where: { userId },
-        include: {
-          mainAccount: true,
-          allocations: {
-            include: {
-              targetAccount: true
-            }
-          }
-        },
-        orderBy: {
-          createdAt: 'asc'
-        }
-      });
-
-      const recordedTransactions: RecordedTransaction[] = transactions.map((t) => ({
-        id: t.id,
-        kind: t.kind as TransactionKind,
-        mainAccountId: t.mainAccountId,
-        mainAccountType: t.mainAccount.type as 'CASH' | 'LOAN_TAKEN' | 'LOAN_GIVEN',
-        totalMinor: t.totalMinor,
-        transactionDate: t.transactionDate,
-        description: t.description,
-        voidedAt: t.voidedAt,
-        allocations: t.allocations.map((line) => ({
-          id: line.id,
-          targetAccountId: line.targetAccountId,
-          targetAccountType: line.targetAccount.type as AccountType,
-          amountMinor: line.amountMinor,
-          memo: line.memo
-        }))
-      }));
+      const recordedTransactions = await fetchUserRecordedTransactions(userId);
 
       const summary = calculateIncomeExpenseSummary(
         recordedTransactions,
-        fromStr,
-        toStr
+        parsed.fromStr,
+        parsed.toStr
       );
 
       res.status(200).json({
@@ -113,6 +112,50 @@ summaryRouter.get(
         expenseFormatted: formatSatang(summary.expenseMinor),
         netMinor: summary.netMinor,
         netFormatted: formatSatang(summary.netMinor)
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+/**
+ * GET /api/summary/categories
+ * Returns spending per EXPENSE category for a date range, sorted descending.
+ * Implements F-16, FR-24, BR-05, BR-10, AC-F16-01..03.
+ */
+summaryRouter.get(
+  '/categories',
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.user!.id;
+      const fromRaw = req.query.from ?? req.query.fromDate;
+      const toRaw = req.query.to ?? req.query.toDate;
+
+      const parsed = parseDateRange(fromRaw, toRaw, 'from', 'to');
+      if (!parsed.ok) {
+        res.status(400).json({ error: { code: parsed.code, message: parsed.message } });
+        return;
+      }
+
+      const recordedTransactions = await fetchUserRecordedTransactions(userId);
+      const { totalExpenseMinor, categories } = calculateCategorySpendingSummary(
+        recordedTransactions,
+        parsed.fromStr,
+        parsed.toStr
+      );
+
+      res.status(200).json({
+        from: parsed.fromStr ?? null,
+        to: parsed.toStr ?? null,
+        totalExpenseMinor,
+        totalExpenseFormatted: formatSatang(totalExpenseMinor),
+        categories: categories.map((c) => ({
+          accountId: c.accountId,
+          name: c.name,
+          amountMinor: c.amountMinor,
+          formatted: formatSatang(c.amountMinor)
+        }))
       });
     } catch (error) {
       next(error);
