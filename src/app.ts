@@ -9,6 +9,7 @@ import { adminRouter } from './routes/admin.js';
 import { accountsRouter } from './routes/accounts.js';
 import { transactionsRouter } from './routes/transactions.js';
 import { summaryRouter } from './routes/summary.js';
+import { reportsRouter } from './routes/reports.js';
 import { adminUsersHtml } from './views/adminUsersHtml.js';
 import { overviewHtml } from './views/overviewHtml.js';
 
@@ -55,6 +56,9 @@ export function createApp(configureRoutes?: (app: Express) => void): Express {
 
   // Financial summary endpoints (F-07)
   app.use('/api/summary', summaryRouter);
+
+  // Financial reports endpoints (F-17)
+  app.use('/api/reports', reportsRouter);
 
   // Administrator Dashboard UI (F-02, NFR-10)
   app.get('/admin/users', (_req, res) => {

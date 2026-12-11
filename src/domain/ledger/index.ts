@@ -109,6 +109,17 @@ export function validateTransaction(input: ValidateTransactionInput): Validation
       };
     }
 
+    if (input.mainAccountType === 'CASH') {
+      const currentCash = input.currentAccountBalances.get(input.mainAccountId) ?? 0;
+      if (currentCash + input.totalMinor < 0) {
+        return {
+          valid: false,
+          errorCode: 'OVERDRAFT_DISALLOWED',
+          errorMessage: 'Cash account balance cannot become negative'
+        };
+      }
+    }
+
     return { valid: true };
   }
 
@@ -424,5 +435,55 @@ export function calculateIncomeExpenseSummary(
     expenseMinor,
     netMinor: incomeMinor - expenseMinor
   };
+}
+
+export interface CategorySpendingEntry {
+  accountId: string;
+  name: string;
+  amountMinor: number;
+}
+
+/**
+ * Computes total spending per EXPENSE category for an optional date range,
+ * excluding voided transactions and non-expense movements (BR-05, FR-24).
+ */
+export function calculateCategorySpendingSummary(
+  transactions: RecordedTransaction[],
+  fromDate?: string,
+  toDate?: string,
+  expenseAccountNames?: Map<string, string>
+): { totalExpenseMinor: number; categories: CategorySpendingEntry[] } {
+  const totalsByAccount = new Map<string, { name: string; amountMinor: number }>();
+  let totalExpenseMinor = 0;
+
+  for (const tx of transactions) {
+    if (tx.voidedAt) continue;
+    if (fromDate && tx.transactionDate < fromDate) continue;
+    if (toDate && tx.transactionDate > toDate) continue;
+    if (tx.kind !== 'PAYMENT') continue;
+
+    for (const line of tx.allocations ?? []) {
+      const targetType = line.targetAccountType ?? line.targetAccount?.type;
+      if (targetType !== 'EXPENSE') continue;
+
+      const name =
+        line.targetAccount?.name ??
+        expenseAccountNames?.get(line.targetAccountId) ??
+        line.targetAccountId;
+      const existing = totalsByAccount.get(line.targetAccountId);
+      if (existing) {
+        existing.amountMinor += line.amountMinor;
+      } else {
+        totalsByAccount.set(line.targetAccountId, { name, amountMinor: line.amountMinor });
+      }
+      totalExpenseMinor += line.amountMinor;
+    }
+  }
+
+  const categories = Array.from(totalsByAccount.entries())
+    .map(([accountId, { name, amountMinor }]) => ({ accountId, name, amountMinor }))
+    .sort((a, b) => b.amountMinor - a.amountMinor);
+
+  return { totalExpenseMinor, categories };
 }
 

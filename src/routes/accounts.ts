@@ -130,10 +130,10 @@ accountsRouter.get('/', async (req: Request, res: Response, next: NextFunction):
     // 4. Derive balances using pure domain engine (BR-06, D-07, D-09)
     const derivedBalances = deriveBalances(accountStates, recordedTransactions);
 
-    const openingBalanceAccountIds = new Set(
+    const openingBalanceByAccount = new Map(
       transactions
         .filter((t) => !t.voidedAt && t.kind === 'OPENING_BALANCE')
-        .map((t) => t.mainAccountId)
+        .map((t) => [t.mainAccountId, t])
     );
 
     let totalCashMinor = 0;
@@ -142,7 +142,8 @@ accountsRouter.get('/', async (req: Request, res: Response, next: NextFunction):
 
     const formattedAccounts = accounts.map((acc) => {
       const balanceMinor = derivedBalances.get(acc.id) ?? 0;
-      const hasOpeningBalance = openingBalanceAccountIds.has(acc.id);
+      const openingTx = openingBalanceByAccount.get(acc.id);
+      const hasOpeningBalance = Boolean(openingTx);
 
       if (acc.type === 'CASH') {
         totalCashMinor += balanceMinor;
@@ -160,7 +161,11 @@ accountsRouter.get('/', async (req: Request, res: Response, next: NextFunction):
         isActive: acc.isActive,
         balanceMinor,
         balanceFormatted: formatSatang(balanceMinor),
-        hasOpeningBalance
+        hasOpeningBalance,
+        openingBalanceTxId: openingTx?.id ?? null,
+        openingBalanceMinor: openingTx?.totalMinor ?? null,
+        openingBalanceDate: openingTx?.transactionDate ?? null,
+        openingBalanceDescription: openingTx?.description ?? ''
       };
     });
 

@@ -358,6 +358,12 @@ export const overviewHtml = `<!DOCTYPE html>
       flex: 2;
       min-width: 90px;
     }
+    @media (max-width: 480px) {
+      body { padding: 0.75rem; }
+      .header-actions { flex-wrap: wrap; }
+      .summary-grid { grid-template-columns: 1fr; }
+      .modal-card { padding: 1rem; }
+    }
     .allocation-row input[type="text"] {
       flex: 3;
       min-width: 110px;
@@ -511,6 +517,22 @@ export const overviewHtml = `<!DOCTYPE html>
             <div id="summaryNet" class="card-amount net">฿0.00</div>
           </div>
         </div>
+
+        <!-- Category Spending Breakdown (F-16, FR-24) -->
+        <div id="categorySpendingSection" style="margin-top: 1rem; background: #fff; border-radius: 8px; border: 1px solid #e2e8f0; padding: 1rem; overflow-x: auto;">
+          <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Category Spending Breakdown</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+            <thead>
+              <tr style="border-bottom: 1px solid #e2e8f0; color: #475569; text-align: left;">
+                <th style="padding: 0.4rem 0.5rem;">Expense Category</th>
+                <th style="padding: 0.4rem 0.5rem; text-align: right;">Spent</th>
+              </tr>
+            </thead>
+            <tbody id="categorySpendingBody">
+              <tr><td colspan="2" style="padding: 0.6rem 0.5rem; color: #64748b;">No expenses in this period.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Transaction History Section (F-07, FR-21, BR-10, NFR-10) -->
@@ -558,6 +580,10 @@ export const overviewHtml = `<!DOCTYPE html>
             <label for="historyFilterQ" style="display: block; font-size: 0.75rem; color: #475569;">Search</label>
             <input type="text" id="historyFilterQ" placeholder="Description or memo..." style="width: 100%; padding: 0.3rem 0.45rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 4px;" />
           </div>
+          <div style="display: flex; align-items: center; gap: 0.35rem; padding-bottom: 0.25rem;">
+            <input type="checkbox" id="historyFilterFavorites" onchange="applyHistoryFilters()" />
+            <label for="historyFilterFavorites" style="font-size: 0.8rem; color: #475569; cursor: pointer;">Favorites only</label>
+          </div>
           <div style="display: flex; gap: 0.4rem;">
             <button type="button" class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="applyHistoryFilters()">Apply</button>
             <button type="button" class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="resetHistoryFilters()">Reset</button>
@@ -597,6 +623,52 @@ export const overviewHtml = `<!DOCTYPE html>
               <span id="historyPageIndicator" style="font-weight: 500; color: #1e293b;">Page 1 of 1</span>
               <button id="btnNextHistoryPage" class="btn-sm" onclick="navigateHistoryPage(1)" disabled>Next &raquo;</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Reports Section (F-17, FR-25, BR-05, BR-06, NFR-10) -->
+      <div id="reportsSection" style="margin-top: 2rem; margin-bottom: 3rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <div>
+            <h2 class="section-title" style="margin: 0;">Financial Reports</h2>
+            <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.15rem;">Monthly income, expense &amp; net breakdown and outstanding loan positions</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <label for="reportYearInput" style="font-size: 0.8rem; color: #475569; font-weight: 500;">Year:</label>
+            <input type="number" id="reportYearInput" min="1900" max="2100" style="width: 85px; padding: 0.25rem 0.45rem; font-size: 0.8rem; border-radius: 4px; border: 1px solid #cbd5e1;" />
+            <button type="button" class="btn-primary" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" onclick="fetchReports()">Load Report</button>
+          </div>
+        </div>
+
+        <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; overflow-x: auto; margin-bottom: 1.5rem;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+            <thead>
+              <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-weight: 600;">
+                <th style="padding: 0.65rem 1rem;">Month</th>
+                <th style="padding: 0.65rem 1rem; text-align: right;">Income</th>
+                <th style="padding: 0.65rem 1rem; text-align: right;">Expense</th>
+                <th style="padding: 0.65rem 1rem; text-align: right;">Net Savings</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyReportTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="loansReportSection" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+          <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; padding: 1rem;">
+            <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Loans Taken &amp; Credit Cards (Debt)</h3>
+            <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">Total Debt: <strong id="reportTotalDebt">฿0.00</strong></p>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+              <tbody id="loansTakenReportBody"></tbody>
+            </table>
+          </div>
+          <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; padding: 1rem;">
+            <h3 style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Loans Given (Owed to You)</h3>
+            <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">Total Owed: <strong id="reportTotalOwed">฿0.00</strong></p>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+              <tbody id="loansGivenReportBody"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1021,7 +1093,7 @@ export const overviewHtml = `<!DOCTYPE html>
         const data = await res.json();
         globalAccounts = data.accounts || [];
         renderOverview(data);
-        await Promise.all([fetchSummary(), fetchHistory()]);
+        await Promise.all([fetchSummary(), fetchHistory(), fetchReports()]);
 
         loading.style.display = 'none';
         content.style.display = 'block';
@@ -1068,7 +1140,7 @@ export const overviewHtml = `<!DOCTYPE html>
         let actionHtml = '';
         if (isEligible) {
           if (acc.hasOpeningBalance) {
-            actionHtml = '<span class="badge-status badge-recorded">Opening balance recorded</span>';
+            actionHtml = \`<span class="badge-status badge-recorded">Opening balance recorded</span> <button class="btn-sm" onclick="openEditOpeningBalanceModal('\${acc.id}')">Edit Opening Balance</button>\`;
           } else {
             actionHtml = \`<button class="btn-sm" onclick="openOpeningBalanceModal('\${acc.id}')">+ Opening Balance</button>\`;
           }
@@ -1147,6 +1219,40 @@ export const overviewHtml = `<!DOCTYPE html>
             netEl.className = 'card-amount net';
           }
         }
+
+        // Fetch Category Spending Breakdown (F-16)
+        let catUrl = '/api/summary/categories';
+        const catParams = new URLSearchParams();
+        if (currentSummaryFrom) catParams.append('from', currentSummaryFrom);
+        if (currentSummaryTo) catParams.append('to', currentSummaryTo);
+        const catQs = catParams.toString();
+        if (catQs) catUrl += '?' + catQs;
+
+        const catRes = await fetch(catUrl, { credentials: 'include' });
+        const catBody = document.getElementById('categorySpendingBody');
+        if (catRes.ok && catBody) {
+          const catData = await catRes.json();
+          if (!catData.categories || catData.categories.length === 0) {
+            catBody.innerHTML = '<tr><td colspan="2" style="padding: 0.6rem 0.5rem; color: #64748b;">No expenses in this period.</td></tr>';
+          } else {
+            catBody.innerHTML = '';
+            catData.categories.forEach(c => {
+              const row = document.createElement('tr');
+              row.style.borderBottom = '1px solid #f1f5f9';
+              const nameTd = document.createElement('td');
+              nameTd.style.padding = '0.45rem 0.5rem';
+              nameTd.textContent = c.name;
+              const amtTd = document.createElement('td');
+              amtTd.style.padding = '0.45rem 0.5rem';
+              amtTd.style.textAlign = 'right';
+              amtTd.style.fontWeight = '600';
+              amtTd.textContent = c.formatted;
+              row.appendChild(nameTd);
+              row.appendChild(amtTd);
+              catBody.appendChild(row);
+            });
+          }
+        }
       } catch (err) {
         console.error('Failed to fetch period summary', err);
       }
@@ -1183,6 +1289,8 @@ export const overviewHtml = `<!DOCTYPE html>
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      const favCb = document.getElementById('historyFilterFavorites');
+      if (favCb) favCb.checked = false;
       fetchHistory(1);
     }
 
@@ -1211,12 +1319,14 @@ export const overviewHtml = `<!DOCTYPE html>
         const fMin = document.getElementById('historyFilterMinBaht')?.value;
         const fMax = document.getElementById('historyFilterMaxBaht')?.value;
         const fQ = document.getElementById('historyFilterQ')?.value?.trim();
+        const fFav = document.getElementById('historyFilterFavorites')?.checked;
         if (fFrom) params.set('fromDate', fFrom);
         if (fTo) params.set('toDate', fTo);
         if (fAcc) params.set('accountId', fAcc);
         if (fMin !== undefined && fMin !== '') params.set('minAmountMinor', String(Math.round(parseFloat(fMin) * 100)));
         if (fMax !== undefined && fMax !== '') params.set('maxAmountMinor', String(Math.round(parseFloat(fMax) * 100)));
         if (fQ) params.set('q', fQ);
+        if (fFav) params.set('favoritesOnly', 'true');
 
         const res = await fetch(\`/api/transactions?\${params.toString()}\`, {
           credentials: 'include'
@@ -1272,9 +1382,15 @@ export const overviewHtml = `<!DOCTYPE html>
             : tx.replacesId
               ? '<span class="badge-status" style="background:#dbeafe;color:#1d4ed8;margin-left:0.35rem;">CORRECTED</span>'
               : '';
+          const favLabel = tx.isFavorite ? '★' : '☆';
+          const favColor = tx.isFavorite ? '#d97706' : '#94a3b8';
+          const favBtn = \`<button type="button" class="btn-sm" style="margin-left:0.35rem;color:\${favColor};" title="\${tx.isFavorite ? 'Unmark favorite' : 'Mark favorite'}" onclick="toggleFavoriteTransaction('\${tx.id}', \${!tx.isFavorite})">\${favLabel}</button>\`;
+          const dupBtn = tx.kind === 'RECEIPT' || tx.kind === 'PAYMENT'
+            ? \`<button type="button" class="btn-sm" style="margin-left:0.35rem;" onclick="duplicateTransaction('\${tx.id}')">Duplicate</button>\`
+            : '';
           const correctBtn = isVoided
             ? ''
-            : \` <button type="button" class="btn-sm" style="margin-left:0.5rem;" onclick="openCorrectTransactionModal('\${tx.id}')">Correct</button>\`;
+            : \` <button type="button" class="btn-sm" style="margin-left:0.35rem;" onclick="openCorrectTransactionModal('\${tx.id}')">Correct</button>\`;
 
           tr.innerHTML = \`
             <td style="padding: 0.75rem 1rem; text-align: center; \${cursorStyle}" onclick="\${hasAllocations ? \`toggleAllocations('\${tx.id}')\` : ''}">
@@ -1287,7 +1403,7 @@ export const overviewHtml = `<!DOCTYPE html>
             <td style="padding: 0.75rem 1rem; color: #334155; font-weight: 500;">\${tx.mainAccountName}</td>
             <td style="padding: 0.75rem 1rem; color: #64748b;">\${tx.description || '-'}</td>
             <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 700; color: \${amountColor};">
-              \${tx.totalFormatted}\${correctBtn}
+              \${tx.totalFormatted}\${favBtn}\${dupBtn}\${correctBtn}
             </td>
           \`;
 
@@ -1368,6 +1484,116 @@ export const overviewHtml = `<!DOCTYPE html>
     function changeHistoryPageSize(newSize) {
       currentHistoryPageSize = parseInt(newSize, 10) || 20;
       fetchHistory(1);
+    }
+
+    /* Financial Reports Logic (F-17, FR-25) */
+    async function fetchReports() {
+      const yearInput = document.getElementById('reportYearInput');
+      if (yearInput && !yearInput.value) {
+        yearInput.value = String(new Date().getFullYear());
+      }
+      const year = yearInput ? yearInput.value : String(new Date().getFullYear());
+
+      try {
+        const [monthlyRes, loansRes] = await Promise.all([
+          fetch('/api/reports/monthly?year=' + encodeURIComponent(year), { credentials: 'include' }),
+          fetch('/api/reports/loans', { credentials: 'include' })
+        ]);
+
+        if (monthlyRes.ok) {
+          const monthlyData = await monthlyRes.json();
+          const tbody = document.getElementById('monthlyReportTableBody');
+          if (tbody) {
+            tbody.innerHTML = (monthlyData.months || [])
+              .map(m => \`
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.55rem 1rem; font-weight: 500; color: #1e293b;">\${m.month}</td>
+                  <td style="padding: 0.55rem 1rem; text-align: right; color: #059669;">\${m.incomeFormatted}</td>
+                  <td style="padding: 0.55rem 1rem; text-align: right; color: #dc2626;">\${m.expenseFormatted}</td>
+                  <td style="padding: 0.55rem 1rem; text-align: right; font-weight: 600; color: \${m.netMinor < 0 ? '#dc2626' : '#1d4ed8'};">\${m.netFormatted}</td>
+                </tr>
+              \`)
+              .join('');
+          }
+        }
+
+        if (loansRes.ok) {
+          const loansData = await loansRes.json();
+          const debtTotalEl = document.getElementById('reportTotalDebt');
+          const owedTotalEl = document.getElementById('reportTotalOwed');
+          if (debtTotalEl) debtTotalEl.textContent = loansData.totalDebtFormatted;
+          if (owedTotalEl) owedTotalEl.textContent = loansData.totalOwedFormatted;
+
+          const takenBody = document.getElementById('loansTakenReportBody');
+          if (takenBody) {
+            takenBody.innerHTML = (loansData.loansTaken || [])
+              .map(a => \`<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 0.4rem 0;">\${a.name}</td><td style="padding: 0.4rem 0; text-align: right; font-weight: 600; color: #dc2626;">\${a.balanceFormatted}</td></tr>\`)
+              .join('');
+          }
+
+          const givenBody = document.getElementById('loansGivenReportBody');
+          if (givenBody) {
+            givenBody.innerHTML = (loansData.loansGiven || [])
+              .map(a => \`<tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 0.4rem 0;">\${a.name}</td><td style="padding: 0.4rem 0; text-align: right; font-weight: 600; color: #1d4ed8;">\${a.balanceFormatted}</td></tr>\`)
+              .join('');
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch reports', err);
+      }
+    }
+
+    async function toggleFavoriteTransaction(txId, nextFavorite) {
+      const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/favorite', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ isFavorite: Boolean(nextFavorite) })
+      });
+      if (res.ok) {
+        await fetchHistory(currentHistoryPage);
+      }
+    }
+
+    async function duplicateTransaction(txId) {
+      const res = await fetch('/api/transactions/' + encodeURIComponent(txId) + '/duplicate', {
+        credentials: 'include'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const draft = data.draft;
+      if (!draft) return;
+
+      const totalBaht = (draft.totalMinor / 100).toFixed(2);
+      if (draft.kind === 'RECEIPT') {
+        openReceiveMoneyModal();
+        document.getElementById('receiptMainAccountSelect').value = draft.mainAccountId;
+        handleReceiptMainAccountChange();
+        document.getElementById('receiptTotalBaht').value = totalBaht;
+        handleReceiptTotalInput(totalBaht);
+        document.getElementById('receiptDate').value = draft.transactionDate;
+        document.getElementById('receiptDescription').value = draft.description || '';
+        const container = document.getElementById('allocationsContainer');
+        container.innerHTML = '';
+        (draft.allocations || []).forEach(line => {
+          addAllocationRow(line.targetAccountId, (line.amountMinor / 100).toFixed(2), line.memo || '');
+        });
+        updateAllocationSum();
+      } else if (draft.kind === 'PAYMENT') {
+        openPaymentModal();
+        document.getElementById('paymentMainAccountSelect').value = draft.mainAccountId;
+        handlePaymentSourceChange();
+        document.getElementById('paymentTotalBaht').value = totalBaht;
+        handlePaymentTotalInput(totalBaht);
+        document.getElementById('paymentDate').value = draft.transactionDate;
+        document.getElementById('paymentDescription').value = draft.description || '';
+        const container = document.getElementById('paymentAllocationsContainer');
+        container.innerHTML = '';
+        (draft.allocations || []).forEach(line => {
+          addPaymentAllocationRow(line.targetAccountId, (line.amountMinor / 100).toFixed(2), line.memo || '');
+        });
+        updatePaymentAllocationSum();
+      }
     }
 
     /* Modal & Positive Satang Validation Logic */
@@ -2227,6 +2453,21 @@ export const overviewHtml = `<!DOCTYPE html>
       if (res.ok) {
         await fetchAccounts();
       }
+    }
+
+    function openEditOpeningBalanceModal(accountId) {
+      const acc = globalAccounts.find(a => a.id === accountId);
+      if (!acc || !acc.openingBalanceTxId) return;
+      document.getElementById('correctAlert').style.display = 'none';
+      document.getElementById('correctTxId').value = acc.openingBalanceTxId;
+      document.getElementById('correctTxKind').value = 'OPENING_BALANCE';
+      document.getElementById('correctTotalBaht').value = ((acc.openingBalanceMinor || 0) / 100).toFixed(2);
+      document.getElementById('correctDate').value = acc.openingBalanceDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('correctDate').max = new Date().toISOString().slice(0, 10);
+      document.getElementById('correctDescription').value = acc.openingBalanceDescription || '';
+      document.getElementById('correctAllocationsContainer').innerHTML = '';
+      document.getElementById('correctAllocationsSection').style.display = 'none';
+      document.getElementById('correctTransactionModal').style.display = 'flex';
     }
 
     function openCorrectTransactionModal(txId) {
